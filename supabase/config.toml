@@ -1,3 +1,7 @@
 [functions.push-dispatch]
 # The function validates the secret API key itself via withSupabase({auth:'secret'}).
 verify_jwt = false
+
+[auth]
+site_url = "https://bastiiiuuu.github.io/xodo/"
+additional_redirect_urls = ["https://bastiiiuuu.github.io/xodo/"]
