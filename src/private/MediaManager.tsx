@@ -1,0 +1,108 @@
+import {useCallback,useEffect,useRef,useState,type ChangeEvent} from 'react'
+import type {SupabaseClient} from '@supabase/supabase-js'
+
+type Asset={id:string;owner_id:string;object_path:string;section:string;coupon_id:number|null;state:string;caption:string;position:number;revision:number}
+type Completion={coupon_id:number}
+const allowed=['image/jpeg','image/png','image/webp']
+const maxInput=20*1024*1024
+const maxOutput=6*1024*1024
+async function prepareImage(file:File):Promise<Blob>{
+ if(!allowed.includes(file.type))throw new Error('Usa imágenes JPEG, PNG o WebP. HEIC todavía no está disponible.')
+ if(file.size>maxInput)throw new Error('La imagen original supera 20 MB.')
+ const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'})
+ try{
+  if(bitmap.width*bitmap.height>60_000_000)throw new Error('La imagen tiene demasiados píxeles.')
+  const scale=Math.min(1,2000/Math.max(bitmap.width,bitmap.height))
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('No se pudo procesar la imagen.')
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
+  const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',.85))
+  if(!blob||blob.size>maxOutput)throw new Error('No se pudo reducir la imagen a 6 MB.')
+  return blob
+ }finally{bitmap.close()}
+}
+async function hashBlob(blob:Blob){const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}
+export function MediaManager({client,role,userId}:{client:SupabaseClient;role:'admin'|'recipient';userId:string}){
+ const [assets,setAssets]=useState<Asset[]>([]),[urls,setUrls]=useState<Record<string,string>>({}),[completed,setCompleted]=useState<Completion[]>([])
+ const [section,setSection]=useState(role==='admin'?'intro':'album'),[coupon,setCoupon]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false)
+ const [viewing,setViewing]=useState<Asset|null>(null)
+ const refreshVersion=useRef(0)
+ const refresh=useCallback(async()=>{
+  const version=++refreshVersion.current
+  try{
+  const [a,c]=await Promise.all([client.from('media_assets').select('id,owner_id,object_path,section,coupon_id,state,caption,position,revision').order('position').order('created_at',{ascending:false}),client.from('coupon_completions').select('coupon_id').order('coupon_id')])
+  if(version!==refreshVersion.current)return
+  if(a.error||c.error){setStatus('No se pudo cargar la biblioteca.');return}
+  const visible=(a.data??[]) as Asset[];setAssets(visible);setCompleted((c.data??[]) as Completion[])
+  const signed=await Promise.all(visible.filter(x=>x.state==='published').map(async x=>{try{const r=await client.storage.from('xodo-private').createSignedUrl(x.object_path,60);return [x.id,r.data?.signedUrl] as const}catch{return [x.id,undefined] as const}}))
+  if(version!==refreshVersion.current)return
+  setUrls(Object.fromEntries(signed.filter((pair):pair is readonly [string,string]=>!!pair[1])))
+  }catch{if(version===refreshVersion.current)setStatus('No se pudo cargar la biblioteca. Inténtalo nuevamente.')}
+ },[client])
+ useEffect(()=>{let active=true;const version=refreshVersion;queueMicrotask(()=>{if(active)void refresh()});return()=>{active=false;version.current++}},[refresh])
+ async function upload(event:ChangeEvent<HTMLInputElement>){
+  const files=Array.from(event.target.files??[]);event.target.value='';if(!files.length)return
+  if(section==='album'&&!coupon){setStatus('Selecciona una experiencia completada.');return}
+  setBusy(true);setStatus('Preparando imágenes…')
+  let successes=0;const errors:string[]=[]
+  for(const file of files){
+   try{
+    const blob=await prepareImage(file);const hash=await hashBlob(blob)
+    const reservation=await client.rpc('reserve_media',{p_section:section,p_coupon_id:section==='album'?Number(coupon):null,p_mime:'image/jpeg',p_size:blob.size,p_hash:hash,p_caption:''})
+    if(reservation.error||!reservation.data)throw new Error('No se pudo reservar; puede ser una imagen duplicada.')
+    const asset=reservation.data as Asset
+    const result=await client.storage.from('xodo-private').upload(asset.object_path,blob,{contentType:'image/jpeg',upsert:false,cacheControl:'60'})
+    if(result.error)throw new Error('No se pudo subir. La reserva pendiente no es visible a la destinataria.')
+    const published=await client.rpc('publish_media',{p_asset_id:asset.id})
+    if(published.error)throw new Error('La imagen quedó pendiente; aún no está publicada.')
+    successes++
+   }catch{errors.push('No se pudo procesar o publicar una imagen. Revisa las cargas pendientes.')}
+  }
+  setStatus(`${successes} imagen(es) publicada(s).${errors.length?' '+errors.join(' '):''}`);setBusy(false);await refresh()
+ }
+ async function remove(asset:Asset){
+  if(!window.confirm(asset.state==='pending'?'¿Descartar esta carga pendiente?':'¿Eliminar esta fotografía? Esta acción no se puede deshacer.'))return
+  setBusy(true);setStatus('Eliminando imagen…')
+  try{const result=await client.storage.from('xodo-private').remove([asset.object_path])
+   if(result.error){setStatus('No se pudo eliminar el archivo.');return}
+   const forgotten=await client.rpc('forget_media',{p_asset_id:asset.id})
+   setStatus(forgotten.error?'Se eliminó el archivo, pero falta retirar el registro.':'Imagen eliminada.');await refresh()
+  }catch{setStatus('No se pudo confirmar la eliminación. Actualiza la biblioteca antes de reintentar.')}
+  finally{setBusy(false)}
+ }
+ async function retry(asset:Asset){
+  setBusy(true);setStatus('Revisando la carga pendiente…')
+  try{const result=await client.rpc('publish_media',{p_asset_id:asset.id})
+   setStatus(result.error?'No se pudo publicar. Puedes descartar la carga y volver a seleccionar la imagen.':'Imagen publicada.');await refresh()
+  }catch{setStatus('No se pudo confirmar la publicación. Actualiza la biblioteca antes de reintentar.')}
+  finally{setBusy(false)}
+ }
+ async function download(asset:Asset){
+  setBusy(true);try{const result=await client.storage.from('xodo-private').download(asset.object_path)
+   if(result.error||!result.data){setStatus('No se pudo descargar la imagen.');return}
+   const url=URL.createObjectURL(result.data);const a=document.createElement('a');a.href=url;a.download=`xodo-${asset.id}.jpg`;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),30000)
+   setStatus('Descarga iniciada.')
+  }catch{setStatus('No se pudo descargar la imagen.')}finally{setBusy(false)}
+ }
+ async function edit(asset:Asset,caption:string,position:number){
+  setBusy(true);try{const result=await client.rpc('edit_media',{p_asset_id:asset.id,p_expected_revision:asset.revision,p_caption:caption,p_position:position})
+   if(result.error){setStatus(result.error.code==='40001'?'La fotografía cambió en otra sesión. Actualiza la biblioteca.':'No se pudo guardar la información.');return}
+   setStatus('Información guardada.');await refresh()
+  }catch{setStatus('No se pudo confirmar el cambio. Actualiza la biblioteca antes de reintentar.')}finally{setBusy(false)}
+ }
+ return <section id="recuerdos" className="private-panel"><h2>Fotografías privadas</h2><p>Las imágenes se convierten en el dispositivo a JPEG de hasta 2000 píxeles. Formatos admitidos: JPEG, PNG y WebP; HEIC aún no está verificado.</p>
+ <label>Sección<select value={section} onChange={e=>setSection(e.target.value)}>{role==='admin'&&<><option value="intro">Introducción</option><option value="home">Inicio</option><option value="access">Acceso</option></>}<option value="album">Álbum de una experiencia</option></select></label>
+ {section==='album'&&<label>Experiencia completada<select value={coupon} onChange={e=>setCoupon(e.target.value)}><option value="">Selecciona una experiencia</option>{completed.map(c=><option value={c.coupon_id} key={c.coupon_id}>Momento {String(c.coupon_id).padStart(3,'0')}</option>)}</select></label>}
+ <label>Seleccionar imágenes<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={e=>void upload(e)}/></label><p role="status">{status}</p><button onClick={()=>void refresh()} disabled={busy}>Actualizar biblioteca</button>
+ <div className="media-grid">{assets.map(asset=>{const canManage=role==='admin'||asset.owner_id===userId;return <article key={asset.id}>{urls[asset.id]?<button className="media-preview" aria-label={`Ampliar ${asset.caption||'fotografía'}`} onClick={()=>setViewing(asset)}><img src={urls[asset.id]} alt="" loading="lazy"/></button>:<div className="media-pending">{asset.state==='pending'?'Pendiente':'Vista previa no disponible'}</div>}<p>{asset.caption||asset.section}{asset.coupon_id?` · momento ${asset.coupon_id}`:''}</p>{asset.state==='published'&&<button disabled={busy} onClick={()=>void download(asset)}>Descargar</button>}{asset.state==='pending'&&asset.owner_id===userId&&<button disabled={busy} onClick={()=>void retry(asset)}>Reintentar publicación</button>}{canManage&&<button disabled={busy} onClick={()=>void remove(asset)}>{asset.state==='pending'?'Descartar':'Eliminar'}</button>}{canManage&&asset.state==='published'&&<MediaEdit key={`${asset.id}:${asset.revision}`} asset={asset} busy={busy} onSave={(caption,position)=>void edit(asset,caption,position)}/>}</article>})}</div>
+ {viewing&&urls[viewing.id]&&<MediaViewer src={urls[viewing.id]} caption={viewing.caption} onClose={()=>setViewing(null)}/>}</section>
+}
+function MediaViewer({src,caption,onClose}:{src:string;caption:string;onClose:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null)
+ useEffect(()=>{const node=dialog.current;if(node&&!node.open)node.showModal()},[])
+ return <dialog ref={dialog} className="media-viewer" aria-label="Fotografía ampliada" onClose={onClose}><button onClick={()=>dialog.current?.close()} autoFocus>Cerrar</button><img src={src} alt={caption||'Recuerdo ampliado'}/>{caption&&<p>{caption}</p>}</dialog>
+}
+function MediaEdit({asset,busy,onSave}:{asset:Asset;busy:boolean;onSave:(caption:string,position:number)=>void}){
+ const [caption,setCaption]=useState(asset.caption),[position,setPosition]=useState(String(asset.position))
+ return <details><summary>Editar información</summary><label>Descripción<input maxLength={300} value={caption} onChange={e=>setCaption(e.target.value)}/></label><label>Orden<input type="number" min="0" max="100000" step="1" value={position} onChange={e=>setPosition(e.target.value)}/></label><button disabled={busy||position.trim()===''||!Number.isInteger(Number(position))||Number(position)<0||Number(position)>100000} onClick={()=>onSave(caption,Number(position))}>Guardar</button></details>
+}

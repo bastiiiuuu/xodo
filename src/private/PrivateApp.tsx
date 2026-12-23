@@ -1,0 +1,146 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import type { User } from '@supabase/supabase-js'
+import { supabase } from './client'
+import { formatSantiago, santiagoToInstant } from './dates'
+import { MediaManager } from './MediaManager'
+import { CatalogEditor, type EditableCoupon } from './CatalogEditor'
+import { usePrivateStory } from './usePrivateStory'
+import { RecipientOverview } from './RecipientOverview'
+import { RecipientCatalog, type CouponState } from './RecipientCatalog'
+import { PinGate, PinSetup } from './PinGate'
+import { InvitationAdmin, InvitationClaim } from './Invitation'
+import { AppointmentCalendar } from './AppointmentCalendar'
+import { ReminderSettings } from './ReminderSettings'
+import { PushSettings } from './PushSettings'
+import { PushQueueAdmin } from './PushQueueAdmin'
+import { MusicAdmin } from './MusicAdmin'
+import { MusicPlayer } from './MusicPlayer'
+import './private.css'
+const StoryIntro=lazy(()=>import('../intro/StoryIntro').then(module=>({default:module.StoryIntro})))
+
+type Role = 'admin' | 'recipient'
+type Coupon = EditableCoupon & {unlimited:boolean}
+type Request = {id:string; coupon_id:number; status:string; scheduled_for:string; proposed_for:string|null; proposed_by:string|null}
+type Notification = {id:string; kind:string; created_at:string; read_at:string|null}
+const labels:Record<string,string>={requested:'Solicitado',confirmed:'Confirmado',rescheduled:'Cambio pendiente',cancelled:'Cancelado',completed:'Completado',request:'Nueva solicitud',confirmed_notice:'Cita confirmada',reschedule_proposed:'Nueva propuesta de fecha',reschedule_accepted:'Propuesta aceptada',reschedule_declined:'Propuesta rechazada',secret_unlocked:'Momento secreto desbloqueado',reminder_24h:'Recordatorio: falta un día',reminder_2h:'Recordatorio: faltan dos horas'}
+
+export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClose:()=>void;invitationToken:string|null;onInvitationConsumed:()=>void}) {
+ const [user,setUser]=useState<User|null>(null)
+ const [role,setRole]=useState<Role|null>(null)
+ const [pinUnlockedFor,setPinUnlockedFor]=useState<string|null>(null)
+ const [busy,setBusy]=useState(true)
+ const [error,setError]=useState('')
+ const [email,setEmail]=useState('')
+ const [password,setPassword]=useState('')
+ const [coupons,setCoupons]=useState<Coupon[]>([])
+ const [requests,setRequests]=useState<Request[]>([])
+ const [notifications,setNotifications]=useState<Notification[]>([])
+ const [progress,setProgress]=useState<number|null>(null)
+ const [states,setStates]=useState<CouponState[]>([])
+ const [selected,setSelected]=useState('')
+ const [localDate,setLocalDate]=useState('')
+ const [dates,setDates]=useState<Record<string,string>>({})
+ const [idempotencyKey,setIdempotencyKey]=useState(()=>crypto.randomUUID())
+ const [secret,setSecret]=useState('')
+ const [message,setMessage]=useState('')
+ const [musicVersion,setMusicVersion]=useState(0)
+ const authRevision=useRef(0)
+ const operationInFlight=useRef(false)
+ const currentUser=useRef<string|null>(null)
+ const client=supabase
+ const pinOk=role==='admin'||(role==='recipient'&&!!user&&pinUnlockedFor===user.id)
+ const story=usePrivateStory(client,pinOk?user?.id:undefined,pinOk?role:null)
+ const load = useCallback(async()=>{
+  if(!client) return
+  const revision=authRevision.current
+  const [c,r,n,p,s]=await Promise.all([
+   client.from('coupons').select('id,name,experience,category,notice_hours,revision,unlimited').order('id'),
+   client.from('coupon_requests').select('id,coupon_id,status,scheduled_for,proposed_for,proposed_by').order('requested_at',{ascending:false}),
+   client.from('notifications').select('id,kind,created_at,read_at').order('created_at',{ascending:false}).limit(100),
+   role==='recipient'?client.rpc('get_experience_progress'):Promise.resolve({data:null,error:null}),
+   role==='recipient'?client.rpc('get_coupon_states'):Promise.resolve({data:null,error:null}),
+  ])
+  const failure=c.error||r.error||n.error||p.error||s.error
+  if(revision!==authRevision.current) return
+  if(failure){setStates([]);setError('No se pudieron cargar los datos. Comprueba la configuración del proyecto y las migraciones.');return}
+  setCoupons((c.data??[]) as Coupon[]);setRequests((r.data??[]) as Request[]);setNotifications((n.data??[]) as Notification[]);setProgress(typeof p.data==='number'?p.data:null);setStates((s.data??[]) as CouponState[])
+ },[client,role])
+ useEffect(()=>{
+  if(!client)return
+  let active=true
+  const revisionRef=authRevision
+  const sync=async()=>{
+   const revision=++authRevision.current
+   const {data,error:authError}=await client.auth.getUser()
+   if(!active||revision!==authRevision.current)return
+   const nextUser=authError?null:data.user
+   if(currentUser.current!==nextUser?.id){setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setSelected('');setPinUnlockedFor(null);setRole(null);currentUser.current=nextUser?.id??null}
+   if(!nextUser){setUser(null);setRole(null);setBusy(false);return}
+   const {data:membership,error:roleError}=await client.from('user_roles').select('role').eq('user_id',nextUser.id).maybeSingle()
+   if(!active||revision!==authRevision.current)return
+   if(roleError||!membership||!['admin','recipient'].includes(membership.role)){setError(invitationToken?'':'La cuenta no tiene acceso a Xodó.');setRole(null);setUser(nextUser);setBusy(false);return}
+   setUser(nextUser);setRole(membership.role as Role);setError('');setBusy(false)
+  }
+  void sync()
+  const {data:listener}=client.auth.onAuthStateChange(()=>{queueMicrotask(()=>{if(active) void sync()})})
+  return()=>{active=false;revisionRef.current++;listener.subscription.unsubscribe()}
+ },[client,invitationToken])
+ useEffect(()=>{let active=true;if(user&&role&&pinOk)queueMicrotask(()=>{if(active)void load()});return()=>{active=false}},[user,role,pinOk,load])
+ async function signIn(event:FormEvent){
+  event.preventDefault();if(!client)return;setBusy(true);setError('')
+  const {error:failure}=await client.auth.signInWithPassword({email:email.trim(),password})
+  setPassword('');if(failure){setError('No pudimos iniciar sesión. Revisa tus datos e inténtalo de nuevo.');setBusy(false)}
+ }
+ async function signOut(){if(client)await client.auth.signOut();setUser(null);setRole(null);setPinUnlockedFor(null);setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setSecret('');onClose()}
+ async function perform(name:string,args:Record<string,unknown>,success:string){
+  if(!client||operationInFlight.current)return false
+  operationInFlight.current=true;setError('');setMessage('');setBusy(true)
+  try{
+   const {error:failure}=await client.rpc(name,args)
+   if(failure){setError('No pudimos confirmar la operación. Actualiza las citas o reintenta sin cambiar los datos.');return false}
+   setMessage(success);await load();return true
+  }catch{setError('No pudimos confirmar la operación. Actualiza las citas o reintenta sin cambiar los datos.');return false}
+  finally{operationInFlight.current=false;setBusy(false)}
+ }
+ async function submitRequest(event:FormEvent){
+  event.preventDefault();let date:string
+  try{date=santiagoToInstant(localDate)}catch{setError('Elige una fecha y hora válidas en Santiago.');return}
+  if(await perform('request_coupon',{p_coupon_id:Number(selected),p_scheduled_for:date,p_idempotency_key:idempotencyKey},'Solicitud enviada.')){setIdempotencyKey(crypto.randomUUID());setLocalDate('')}
+ }
+ async function action(id:string,kind:string){
+  let date:string|null=null
+  if(kind==='propose'){try{date=santiagoToInstant(dates[id]||'')}catch{setError('Elige una fecha y hora válidas en Santiago.');return}}
+  await perform('update_coupon_request',{p_request_id:id,p_action:kind,p_scheduled_for:date},'Cambio guardado.')
+ }
+ async function saveSecret(event:FormEvent){event.preventDefault();if(await perform('set_secret_reward',{p_content:secret},'Contenido guardado de forma privada.'))setSecret('')}
+ if(!client)return <main className="private"><p>Acceso privado no configurado.</p><button onClick={onClose}>Volver</button></main>
+ if(user&&role==='recipient'&&!pinOk)return <PinGate key={user.id} client={client} onUnlock={()=>setPinUnlockedFor(user.id)} onExit={()=>void signOut()}/>
+ const musicPlayer=user&&role&&pinOk?<MusicPlayer key={user.id} client={client} enabled version={musicVersion}/>:null
+ if(user&&role==='recipient'&&story.state.owner===user.id&&story.state.phase==='open')return <><Suspense fallback={<main className="intro-opening"><p role="status">Preparando nuestra historia…</p></main>}><StoryIntro photos={story.state.photos} onFinish={()=>void story.finish()}/></Suspense>{musicPlayer}</>
+ return <><main className="private"><header className="private-header"><span className="wordmark">xodó<span>✦</span></span><button className="secondary" onClick={()=>void signOut()}>Salir</button></header><div className="private-inner">
+ <p className="eyebrow">ACCESO PRIVADO · VERSIÓN EN PRUEBAS</p>{role!=='recipient'&&<h1>{role==='admin'?'Panel de administración':'Nuestros momentos'}<span className="pink">.</span></h1>}
+ <p className="private-disclaimer">Esta versión aún está en desarrollo: no subas fotografías ni información privada hasta terminar la configuración y revisión de seguridad.</p>
+ {error&&<p className="private-alert" role="alert">{error}</p>}{message&&<p className="private-message" role="status">{message}</p>}
+ {!user&&!busy&&<form className="private-panel login-form" onSubmit={e=>void signIn(e)}><h2>Iniciar sesión</h2><label>Correo electrónico<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Contraseña<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" type="submit">Entrar</button><p>La cuenta debe estar creada y autorizada previamente en Supabase.</p></form>}
+ {busy&&<p role="status">Un momento…</p>}
+ {user&&!role&&!busy&&<button className="secondary" onClick={()=>void signOut()}>Cerrar sesión</button>}
+ {user&&!role&&!busy&&invitationToken&&<InvitationClaim client={client} token={invitationToken} onAccepted={()=>{setError('');setRole('recipient');onInvitationConsumed()}}/>}
+ {user&&role&&<><div className="private-toolbar"><span>{role==='admin'?'Administrador':'Destinataria'}</span><button className="secondary" onClick={()=>void load()}>Actualizar</button></div>
+ {role==='recipient'&&<RecipientOverview client={client} count={progress} coupons={coupons} requests={requests}/>}
+ {role==='recipient'&&<RecipientCatalog coupons={coupons} states={states} onChoose={coupon=>{if(selected!==String(coupon.id))setIdempotencyKey(crypto.randomUUID());setSelected(String(coupon.id));window.setTimeout(()=>{document.getElementById('solicitar')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});document.getElementById('fecha-solicitud')?.focus({preventScroll:true})},0)}}/>}
+ {role==='recipient'&&<section className="private-panel"><h2>Nuestra historia</h2><p>Vuelve a recorrer nuestros recuerdos cuando quieras.</p><button disabled={story.state.owner!==user.id||story.state.phase==='checking'||story.state.phase==='opening'} onClick={()=>void story.open()}>Ver nuestra historia</button>{story.state.owner===user.id&&story.state.error&&<p role="alert">{story.state.error}</p>}</section>}
+ {role==='recipient'&&<form id="solicitar" className="private-panel" onSubmit={e=>void submitRequest(e)}><h2>Solicitar un momento</h2><label>Experiencia<select value={selected} onChange={e=>{setSelected(e.target.value);setIdempotencyKey(crypto.randomUUID())}}><option value="">Selecciona una experiencia</option>{coupons.map(c=><option key={c.id} value={c.id} disabled={states.find(s=>s.coupon_id===c.id)?.state!=='available'}>{String(c.id).padStart(3,'0')} · {c.name}</option>)}</select></label><label>Fecha y hora en Santiago<input id="fecha-solicitud" type="datetime-local" required value={localDate} onChange={e=>{setLocalDate(e.target.value);setIdempotencyKey(crypto.randomUUID())}}/></label><p>La disponibilidad y anticipación se validan en el servidor.</p><button className="primary" disabled={busy||states.find(s=>s.coupon_id===Number(selected))?.state!=='available'}>Enviar solicitud</button></form>}
+ <AppointmentCalendar requests={requests} coupons={coupons}/>
+ <section id="citas" className="private-panel"><h2>Solicitudes y citas</h2>{requests.length===0&&<p>No hay solicitudes todavía.</p>}{requests.map(r=>{const proposedByMe=r.proposed_by===user.id;const open=['requested','confirmed','rescheduled'].includes(r.status);return <article className="request-row" key={r.id}><h3>{coupons.find(c=>c.id===r.coupon_id)?.name??`Momento ${r.coupon_id}`}</h3><p>{labels[r.status]??r.status} · {formatSantiago(r.scheduled_for)} (Santiago)</p>{r.proposed_for&&<p>Propuesta {proposedByMe?'enviada':'recibida'}: {formatSantiago(r.proposed_for)} (Santiago)</p>}
+ {open&&<div className="action-list">{role==='admin'&&r.status==='requested'&&!r.proposed_for&&<button onClick={()=>void action(r.id,'confirm')}>Confirmar</button>}{role==='admin'&&r.status==='confirmed'&&<button onClick={()=>void action(r.id,'complete')}>Marcar completada</button>}{r.proposed_for&&!proposedByMe&&<><button onClick={()=>void action(r.id,'accept')}>Aceptar propuesta</button><button onClick={()=>void action(r.id,'decline')}>Rechazar propuesta</button></>}<button onClick={()=>void action(r.id,'cancel')}>Cancelar solicitud</button></div>}
+ {open&&(!r.proposed_for||proposedByMe)&&<div className="proposal"><label>Proponer otra fecha en Santiago<input type="datetime-local" value={dates[r.id]||''} onChange={e=>setDates({...dates,[r.id]:e.target.value})}/></label><button onClick={()=>void action(r.id,'propose')}>Proponer fecha</button></div>}</article>})}</section>
+ <section className="private-panel"><h2>Notificaciones</h2>{notifications.length===0&&<p>Aún no hay novedades.</p>}{notifications.map(n=><div className="notice-row" key={n.id}><span>{labels[n.kind]??n.kind} · {formatSantiago(n.created_at)} {n.read_at?'':'· Nueva'}</span>{!n.read_at&&<button onClick={()=>void perform('mark_notification_read',{p_notification_id:n.id},'Notificación leída.')}>Marcar leída</button>}</div>)}<ReminderSettings client={client}/><PushSettings client={client}/></section>
+ <MediaManager client={client} role={role} userId={user.id}/>
+ {role==='admin'&&<CatalogEditor client={client} coupons={coupons} onSaved={load}/>}
+ {role==='admin'&&<PushQueueAdmin client={client}/>}
+ {role==='admin'&&<MusicAdmin client={client} onChanged={()=>setMusicVersion(value=>value+1)}/>}
+ {role==='admin'&&<PinSetup client={client}/>}
+ {role==='admin'&&<InvitationAdmin client={client}/>}
+ {role==='admin'&&<form className="private-panel" onSubmit={e=>void saveSecret(e)}><h2>Momento secreto</h2><label>Contenido final privado<textarea maxLength={12000} required value={secret} onChange={e=>setSecret(e.target.value)} /></label><button className="primary">Guardar contenido</button></form>}</>}
+ </div></main>{musicPlayer}</>
+}

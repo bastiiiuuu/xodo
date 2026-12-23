@@ -1,0 +1,33 @@
+# Xodó: entrega provisional
+
+**Todavía no está listo para entregar ni para guardar fotografías personales.** Existe una vista previa pública y una interfaz privada experimental, pero el backend real, la seguridad y los dispositivos físicos aún no se han verificado. No hay una URL de producción ni un QR definitivos.
+
+## Ver la vista previa en este computador
+
+1. Abre una terminal en la carpeta del proyecto.
+2. Ejecuta `npm ci` y después `npm run dev`.
+3. Abre la dirección local que muestra la terminal y pulsa «Ver vista previa del diseño». Esa vista no necesita contraseña y usa imágenes abstractas.
+
+Para comprobar el proyecto ejecuta `npm run build`, `npm run lint`, `npm run test` y `npm run test:e2e`. El seguimiento de los resultados y las pruebas pendientes está en [TASKS.md](TASKS.md).
+
+## Qué está preparado
+
+La beta privada, desactivada por defecto, incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. La vista previa y numerosas reglas de base de datos se han probado localmente; varias pruebas de interfaz usan respuestas simuladas. Las 15 migraciones se aplicaron juntas a una base local simulada, no al proyecto remoto.
+
+Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual para publicar una vista previa en GitHub Pages. La cola y el emisor de Web Push están preparados de forma experimental, pero no están configurados ni han enviado notificaciones reales. No se incluyen fotografías personales ni música comercial.
+
+## Antes de usarlo con datos reales
+
+1. Disponer de acceso administrativo autorizado al proyecto Supabase y de un entorno de pruebas. Aplicar y verificar las migraciones y el catálogo inicial allí; comprobar Auth, roles, RLS, Storage privado y la función de envío. No se ha hecho todavía.
+2. Revisar la seguridad de cargas y contenido multimedia, y probar el flujo completo con cuentas de prueba. El MIME y el tamaño declarados no verifican por sí solos el contenido de un archivo; HEIC no está implementado.
+3. Configurar personalmente una cuenta administrativa, el PIN, la invitación y el contenido secreto. El PIN es una interacción adicional: la privacidad depende de la cuenta y de RLS. El enlace de invitación es una credencial de un solo uso que debe compartirse por un canal privado.
+4. Probar las solicitudes, fotografías, audio y notificaciones en iPhone y Android reales, y revisar accesibilidad. Para push faltan claves de servidor, programación y pruebas con los proveedores.
+5. Solo después de esas verificaciones, configurar el despliegue y comprobar la URL final. Consulta [DEPLOYMENT.md](DEPLOYMENT.md). Nunca pongas claves privilegiadas o fotos privadas en GitHub.
+
+La interfaz experimental contiene controles para subir imágenes y audio desde el navegador, pero **no los uses con archivos personales todavía**: no se han validado contra Storage real. Cuando el sistema esté listo, el administrador podrá seleccionar imágenes desde su teléfono y una pista propia o autorizada; las ilustraciones de personajes siguen pendientes de recursos autorizados o reemplazables.
+
+## Instalación y QR
+
+En un iPhone compatible, una vez que exista una URL HTTPS verificada, abre la página en Safari y usa Compartir → Añadir a pantalla de inicio. La instalación física y Web Push en iPhone aún no se han probado. Genera el QR solo después de confirmar la URL definitiva; por ahora no existe uno.
+
+Consulta [SECURITY.md](SECURITY.md) para los límites de seguridad y [TASKS.md](TASKS.md) para los trabajos pendientes. La función push no está desplegada ni programada; los recordatorios internos tampoco están activados en el proyecto remoto.

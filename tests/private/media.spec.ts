@@ -1,0 +1,38 @@
+import {test,expect} from '@playwright/test'
+test('recupera una carga pendiente y edita sus datos con Storage simulado',async({page})=>{
+ const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'admin@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
+ const encode=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
+ const token=`${encode({alg:'none'})}.${encode({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
+ let asset={id:'00000000-0000-4000-8000-000000000011',owner_id:user.id,object_path:`${user.id}/photo`,section:'intro',coupon_id:null,state:'pending',caption:'',position:0,revision:1}
+ let edit:Record<string,unknown>|null=null,publicationAttempts=0
+ await page.route('https://xodo-test.invalid/**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname
+  const json=(body:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)})
+  if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake',user})
+  if(path==='/auth/v1/user')return json(user)
+  if(path==='/rest/v1/user_roles')return json([{role:'admin'}])
+  if(path==='/rest/v1/media_assets')return json([asset])
+  if(['/rest/v1/coupons','/rest/v1/coupon_requests','/rest/v1/notifications','/rest/v1/coupon_completions'].includes(path))return json([])
+  if(path==='/rest/v1/rpc/publish_media'){publicationAttempts++;if(publicationAttempts===1)return route.abort('failed');asset={...asset,state:'published'};return json(null)}
+  if(path==='/rest/v1/rpc/edit_media'){edit=request.postDataJSON() as Record<string,unknown>;asset={...asset,caption:String(edit.p_caption),position:Number(edit.p_position),revision:2};return json(asset)}
+  if(path.startsWith('/storage/v1/object/sign/'))return json({signedURL:'/object/sign/xodo-private/example?token=test'})
+  return json({message:'unused'},404)
+ })
+ await page.goto('/');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await page.getByRole('button',{name:'Reintentar publicación'}).click()
+ await expect(page.getByText('No se pudo publicar.',{exact:false})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Reintentar publicación'})).toBeEnabled()
+ await page.getByRole('button',{name:'Reintentar publicación'}).click()
+ await expect(page.getByText('Imagen publicada.')).toBeVisible()
+ await page.getByText('Editar información').click();await page.getByLabel('Descripción',{exact:true}).fill('Nuestro recuerdo')
+ await page.getByLabel('Orden',{exact:true}).fill('3');await page.getByRole('button',{name:'Guardar',exact:true}).click()
+ await expect(page.getByText('Información guardada.')).toBeVisible()
+ expect(edit).toMatchObject({p_asset_id:asset.id,p_expected_revision:1,p_caption:'Nuestro recuerdo',p_position:3})
+ const preview=page.getByRole('button',{name:'Ampliar Nuestro recuerdo'})
+ await preview.focus();await page.keyboard.press('Enter')
+ const dialog=page.getByRole('dialog',{name:'Fotografía ampliada'})
+ await expect(dialog).toBeVisible();await expect(dialog.getByRole('button',{name:'Cerrar'})).toBeFocused()
+ await page.keyboard.press('Tab');expect(await page.evaluate(()=>document.activeElement===document.body||!!document.querySelector('dialog[open]')?.contains(document.activeElement))).toBe(true)
+ await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(preview).toBeFocused()
+})

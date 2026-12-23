@@ -1,0 +1,16 @@
+import {test,expect} from '@playwright/test'
+test('el acceso de prueba no autentica ante credenciales rechazadas',async({page})=>{
+ await page.setViewportSize({width:390,height:844})
+ await page.route('https://xodo-test.invalid/auth/v1/token**',route=>route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'})}))
+ await page.goto('/')
+ await page.getByRole('button',{name:'Abrir mi sorpresa'}).click()
+ await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await expect(page.getByRole('heading',{name:'Iniciar sesión'})).toBeVisible()
+ await page.getByLabel('Correo electrónico').fill('test@example.invalid')
+ await page.getByLabel('Contraseña').fill('wrong-password')
+ await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await expect(page.getByRole('alert')).toContainText('No pudimos iniciar sesión')
+ await expect(page.getByLabel('Contraseña')).toHaveValue('')
+ await expect(page.getByText('Solicitar un momento')).toHaveCount(0)
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+})

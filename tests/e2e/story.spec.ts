@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test'
+test('la historia conserva el desplazamiento natural y doce espacios',async({page})=>{
+ await page.setViewportSize({width:390,height:844})
+ const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message))
+ await page.goto('/');await page.getByRole('button',{name:'Ver vista previa del diseño'}).click()
+ await expect(page.locator('[data-story-frame]')).toHaveCount(12)
+ await page.locator('[data-story-scene]').first().scrollIntoViewIfNeeded()
+ await expect(page.getByText('Aquí irán nuestras fotografías favoritas.')).toBeVisible()
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+ await page.screenshot({path:'test-results/story-mobile.png'})
+ await page.getByRole('button',{name:'Descubrir nuestros momentos'}).scrollIntoViewIfNeeded()
+ await page.getByRole('button',{name:'Descubrir nuestros momentos'}).click()
+ await expect(page.getByText('Qué bonito tenerte aquí.')).toBeVisible()
+ expect(errors).toEqual([])
+})
+test('la historia es visible con movimiento reducido',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await page.goto('/');await page.getByRole('button',{name:'Ver vista previa del diseño'}).click()
+ const frame=page.locator('[data-story-frame]').first();await frame.scrollIntoViewIfNeeded()
+ await expect(frame).toBeVisible()
+ expect(await frame.evaluate(el=>getComputedStyle(el).transform)).toBe('none')
+})

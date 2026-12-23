@@ -1,0 +1,115 @@
+import {test,expect} from '@playwright/test'
+import {santiagoDate} from '../../src/private/calendar'
+test.use({actionTimeout:5000})
+test('primera visita muestra fotos autorizadas y permite repetir la historia',async({page})=>{
+ await page.setViewportSize({width:390,height:844})
+ await page.addInitScript(()=>{
+  Object.defineProperty(HTMLMediaElement.prototype,'paused',{get(){return !(this as HTMLMediaElement & {testPlaying?:boolean}).testPlaying},configurable:true})
+  Object.defineProperty(window,'__musicPlays',{value:{count:0}})
+  HTMLMediaElement.prototype.play=async function(){(window as unknown as {__musicPlays:{count:number}}).__musicPlays.count++;(this as HTMLMediaElement & {testPlaying?:boolean}).testPlaying=true;this.dispatchEvent(new Event('play'))}
+  HTMLMediaElement.prototype.pause=function(){(this as HTMLMediaElement & {testPlaying?:boolean}).testPlaying=false;this.dispatchEvent(new Event('pause'))}
+ })
+ const user={id:'00000000-0000-4000-8000-000000000002',aud:'authenticated',role:'authenticated',email:'damari@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
+ const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
+ const token=`${enc({alg:'none'})}.${enc({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
+ let seen=false,markCalls=0,signCalls=0,pinCalls=0,discovered=false,unlocked=false,secretReads=0,reminders=true,reminderFails=false
+ let progressCalls=0,discoverCalls=0,releaseOldProgress:()=>void=()=>{},oldProgressReleased=false
+ const oldProgress=new Promise<void>(resolve=>{releaseOldProgress=resolve})
+ const submissions:Record<string,unknown>[]=[]
+ let committed=false
+ const confirmedAt=new Date(Date.now()+86400000).toISOString(),proposalAt=new Date(Date.now()+172800000).toISOString()
+ const photo={id:'photo-1',object_path:'user/photo-1',content_hash:'abc',caption:'Nuestro recuerdo',position:0}
+ await page.route('https://xodo-test.invalid/**',async route=>{
+  const req=route.request(),path=new URL(req.url()).pathname
+  const json=(v:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(v)})
+  if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake',user})
+  if(path==='/auth/v1/user')return json(user)
+  if(path==='/rest/v1/user_roles')return json([{role:'recipient'}])
+  if(path==='/rest/v1/rpc/get_intro_seen')return json(seen)
+  if(path==='/rest/v1/rpc/request_coupon'){submissions.push(req.postDataJSON() as Record<string,unknown>);committed=true;if(submissions.length===1)return route.abort('failed');return json({id:'test-request'})}
+  if(path==='/rest/v1/rpc/get_audio_settings')return json([{volume:0.5,muted:false}])
+  if(path==='/rest/v1/rpc/set_audio_settings')return json(null)
+  if(path==='/rest/v1/music_tracks')return json({id:'track-1',title:'Pista de prueba',object_path:'test/audio'})
+  if(path==='/rest/v1/rpc/get_reminder_preference')return json(reminders)
+  if(path==='/rest/v1/rpc/set_reminder_preference'){if(reminderFails)return json({message:'unavailable'},503);reminders=req.postDataJSON().p_enabled as boolean;return json(null)}
+  if(path==='/rest/v1/rpc/secret_progress'){progressCalls++;if(progressCalls===1){await oldProgress;oldProgressReleased=true;return json([{discovered:false,completed:0,unlocked:false}])}return json([{discovered,completed:unlocked?30:2,unlocked}])}
+  if(path==='/rest/v1/rpc/discover_secret'){discoverCalls++;discovered=true;return json(null)}
+  if(path==='/rest/v1/rpc/read_secret_reward'){secretReads++;return json('Contenido de prueba')}
+  if(path==='/rest/v1/rpc/verify_recipient_pin'){pinCalls++;return json(pinCalls===1?'invalid':'ok')}
+  if(path==='/rest/v1/rpc/get_experience_progress')return json(2)
+  if(path==='/rest/v1/rpc/get_coupon_states')return json([{coupon_id:1,state:'confirmed',already_completed:false},{coupon_id:2,state:'rescheduled',already_completed:false},{coupon_id:3,state:committed?'requested':'available',already_completed:false}])
+  if(path==='/rest/v1/rpc/mark_intro_seen'){markCalls++;if(markCalls===1)return json({message:'unavailable'},503);seen=true;return json(null)}
+  if(path==='/rest/v1/media_assets')return json(new URL(req.url()).searchParams.has('section')?[photo,{...photo,id:'photo-duplicate',object_path:'user/photo-duplicate'}]:[])
+  if(path.startsWith('/storage/v1/object/sign/xodo-audio/')&&req.method()==='POST')return json({signedURL:'/object/sign/xodo-audio/test?token=test'})
+  if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST'){signCalls++;return json({signedURL:'/object/sign/xodo-private/story?token=test'})}
+  if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET')return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6XQAAAAASUVORK5CYII=','base64')})
+  if(path==='/rest/v1/coupons')return json([{id:1,name:'Una cita de película',experience:'Cine',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:2,name:'Un cafecito contigo',experience:'Cafetería',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:3,name:'Una mesa para dos',experience:'Restaurante',category:'Salidas',notice_hours:168,revision:1,unlimited:false}])
+  if(path==='/rest/v1/coupon_requests')return json([{id:'request-1',coupon_id:1,status:'confirmed',scheduled_for:confirmedAt,proposed_for:null,proposed_by:null},{id:'request-2',coupon_id:2,status:'rescheduled',scheduled_for:confirmedAt,proposed_for:proposalAt,proposed_by:user.id}])
+  if(['/rest/v1/notifications','/rest/v1/coupon_completions'].includes(path))return json([])
+  return json({message:'unused'},404)
+ })
+ await page.goto('/');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ for(const digit of ['0','0','0','0'])await page.getByRole('button',{name:`Dígito ${digit}`}).click()
+ await expect(page.getByRole('status')).toContainText('no coincide')
+ for(const digit of ['2','4','6','8'])await page.getByRole('button',{name:`Dígito ${digit}`}).click()
+ await expect(page.getByRole('button',{name:'Saltar introducción'})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Reproducir música'})).toBeVisible()
+ expect(await page.evaluate(()=>(window as unknown as {__musicPlays:{count:number}}).__musicPlays.count)).toBe(0)
+ await page.getByRole('button',{name:'Reproducir música'}).click()
+ await expect(page.getByRole('button',{name:'Pausar música'})).toBeVisible()
+ await page.getByRole('button',{name:'Silenciar música'}).click()
+ await expect(page.getByRole('button',{name:'Activar sonido'})).toBeVisible()
+ expect(pinCalls).toBe(2)
+ await expect(page.getByAltText('Nuestro recuerdo')).toHaveCount(1)
+ expect(signCalls).toBe(1)
+ await page.getByRole('button',{name:'Saltar introducción'}).click()
+ await expect(page.getByRole('button',{name:'Ver nuestra historia'})).toBeVisible();expect(markCalls).toBe(1)
+ await expect(page.getByRole('button',{name:'Pausar música'})).toBeVisible()
+ await page.getByRole('button',{name:'Una pequeña estrella'}).click()
+ await expect(page.getByRole('dialog')).toContainText('2 de 30 momentos compartidos')
+ expect(secretReads).toBe(0)
+ releaseOldProgress();await expect.poll(()=>oldProgressReleased).toBe(true)
+ await page.getByRole('dialog').getByRole('button',{name:'Cerrar'}).click()
+ unlocked=true
+ await page.getByRole('button',{name:'Una pequeña estrella'}).click()
+ await expect(page.getByRole('dialog')).toContainText('Contenido de prueba');expect(secretReads).toBe(1);expect(discoverCalls).toBe(1)
+ await page.getByRole('dialog').getByRole('button',{name:'Cerrar'}).click()
+ await expect(page.getByRole('progressbar',{name:'2 de 30 experiencias completadas'})).toHaveAttribute('value','2')
+ await expect(page.getByRole('button',{name:/Próxima cita.*Una cita de película/})).toBeVisible()
+ const toggle=page.getByRole('checkbox',{name:'Recordatorios internos de citas'})
+ await expect(toggle).toBeChecked();await toggle.uncheck();await expect(toggle).not.toBeChecked();await expect.poll(()=>reminders).toBe(false)
+ reminderFails=true;await expect(toggle).toBeEnabled();await toggle.click();await expect(page.getByText('No se pudo guardar la preferencia.')).toBeVisible();await expect(toggle).not.toBeChecked()
+ await page.locator(`[data-date="${santiagoDate(confirmedAt)}"]`).click()
+ await expect(page.locator('.calendar-detail')).toContainText('Cita confirmada')
+ await page.locator(`[data-date="${santiagoDate(proposalAt)}"]`).click()
+ await expect(page.locator('.calendar-detail')).toContainText('Propuesta · pendiente de aceptación')
+ const originalMonth=await page.locator('.calendar-nav h3').textContent()
+ await page.getByRole('button',{name:'Mes siguiente'}).click()
+ expect(await page.locator('.calendar-nav h3').textContent()).not.toBe(originalMonth)
+ await page.getByRole('button',{name:'Mes anterior'}).click()
+ expect(await page.locator('.calendar-nav h3').textContent()).toBe(originalMonth)
+ await page.locator('#calendario').screenshot({path:'test-results/calendar-mobile.png'})
+ await page.getByRole('button',{name:/Nº 001.*Una cita de película/}).click()
+ await expect(page.getByRole('dialog')).toContainText('Confirmado')
+ await expect(page.getByRole('button',{name:'Elegir fecha'})).toHaveCount(0)
+ await page.keyboard.press('Escape')
+ await page.getByRole('button',{name:/Nº 003.*Una mesa para dos/}).click()
+ await expect(page.getByRole('dialog')).toContainText('Disponible')
+ await page.getByRole('button',{name:'Elegir fecha'}).click()
+ await expect(page.getByRole('combobox',{name:'Experiencia',exact:true})).toHaveValue('3')
+ await page.getByLabel('Fecha y hora en Santiago').fill('2099-05-10T12:00')
+ await page.getByRole('button',{name:'Enviar solicitud'}).click()
+ await expect(page.getByText('No pudimos confirmar la operación.',{exact:false})).toBeVisible()
+ await page.getByRole('button',{name:'Enviar solicitud'}).click()
+ await expect(page.getByText('Solicitud enviada.')).toBeVisible()
+ expect(submissions).toHaveLength(2);expect(submissions[1]).toEqual(submissions[0])
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+ await page.screenshot({path:'test-results/recipient-home.png'})
+ await expect(page.getByRole('alert')).toContainText('No se pudo guardar')
+ await page.getByRole('button',{name:'Ver nuestra historia'}).click()
+ await expect(page.getByRole('button',{name:'Saltar introducción'})).toBeVisible()
+ expect(signCalls).toBe(2)
+ await page.getByRole('button',{name:'Saltar introducción'}).click()
+ await expect(page.getByRole('button',{name:'Ver nuestra historia'})).toBeVisible();expect(markCalls).toBe(2);expect(seen).toBe(true)
+})

@@ -1,0 +1,3 @@
+import {defineConfig,devices} from '@playwright/test'
+const key=Buffer.concat([Buffer.from([4]),Buffer.alloc(64)]).toString('base64url')
+export default defineConfig({testDir:'./tests/push',webServer:{command:'npm run dev -- --host 127.0.0.1 --port 5176 --strictPort',url:'http://127.0.0.1:5176',reuseExistingServer:false,env:{VITE_ENABLE_PRIVATE_BETA:'true',VITE_ENABLE_PUSH_BETA:'true',VITE_VAPID_PUBLIC_KEY:key,VITE_SUPABASE_URL:'https://xodo-test.invalid',VITE_SUPABASE_PUBLISHABLE_KEY:'test-publishable-key'}},use:{baseURL:'http://127.0.0.1:5176'},projects:[{name:'chromium',use:{...devices['Desktop Chrome']}}]})

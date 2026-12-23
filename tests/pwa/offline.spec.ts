@@ -1,0 +1,17 @@
+import {test,expect} from '@playwright/test'
+test('instalación bajo subdirectorio y aviso sin conexión sin datos privados en caché',async({page,context})=>{
+ await page.goto('./')
+ await expect(page.getByText('Esta vez,')).toBeVisible()
+ const manifestHref=await page.locator('link[rel="manifest"]').getAttribute('href')
+ expect(manifestHref).toBe('/xodo/manifest.webmanifest')
+ const manifest=await (await page.request.get(manifestHref!)).json()
+ expect(manifest.start_url).toBe('./');expect(manifest.scope).toBe('./')
+ await expect.poll(()=>page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return r?.active?.scriptURL??''})).toContain('/xodo/sw.js')
+ await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+ const entries=await page.evaluate(async()=>{const keys=await caches.keys();const result:string[]=[];for(const key of keys){const cache=await caches.open(key);for(const request of await cache.keys())result.push(new URL(request.url).pathname)}return result})
+ expect(entries).toEqual(['/xodo/offline.html'])
+ await context.setOffline(true)
+ await page.goto('./')
+ await expect(page.getByRole('heading',{name:'Volvemos en un momento.'})).toBeVisible()
+ await context.setOffline(false)
+})
