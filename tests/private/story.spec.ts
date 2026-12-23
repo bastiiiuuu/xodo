@@ -12,7 +12,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  const user={id:'00000000-0000-4000-8000-000000000002',aud:'authenticated',role:'authenticated',email:'damari@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
  const token=`${enc({alg:'none'})}.${enc({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
- let seen=false,markCalls=0,signCalls=0,pinCalls=0,discovered=false,unlocked=false,secretReads=0,reminders=true,reminderFails=false
+ let seen=false,markCalls=0,signCalls=0,pinCalls=0,discovered=false,unlocked=false,secretReads=0,reminders=true,reminderFails=false,newNotice=false
  let progressCalls=0,discoverCalls=0,releaseOldProgress:()=>void=()=>{},oldProgressReleased=false
  let updatedPassword:unknown
  const oldProgress=new Promise<void>(resolve=>{releaseOldProgress=resolve})
@@ -46,7 +46,8 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET')return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6XQAAAAASUVORK5CYII=','base64')})
   if(path==='/rest/v1/coupons')return json([{id:1,name:'Una cita de película',experience:'Cine',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:2,name:'Un cafecito contigo',experience:'Cafetería',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:3,name:'Una mesa para dos',experience:'Restaurante',category:'Salidas',notice_hours:168,revision:1,unlimited:false}])
   if(path==='/rest/v1/coupon_requests')return json([{id:'request-1',coupon_id:1,status:'confirmed',scheduled_for:confirmedAt,proposed_for:null,proposed_by:null},{id:'request-2',coupon_id:2,status:'rescheduled',scheduled_for:confirmedAt,proposed_for:proposalAt,proposed_by:user.id}])
-  if(['/rest/v1/notifications','/rest/v1/coupon_completions'].includes(path))return json([])
+  if(path==='/rest/v1/notifications')return json(newNotice?[{id:'notice-1',kind:'album_photo',created_at:new Date().toISOString(),read_at:null}]:[])
+  if(path==='/rest/v1/coupon_completions')return json([])
   return json({message:'unused'},404)
  })
  await page.goto('/');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
@@ -66,6 +67,9 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  expect(signCalls).toBe(1)
  await page.getByRole('button',{name:'Saltar introducción'}).click()
  await expect(page.getByRole('button',{name:'Ver nuestra historia'})).toBeVisible();expect(markCalls).toBe(1)
+ newNotice=true
+ await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+ await expect(page.getByText('Nueva fotografía de una experiencia',{exact:false})).toBeVisible()
  await expect(page.getByRole('button',{name:'Pausar música'})).toBeVisible()
  await page.getByRole('button',{name:'Una pequeña estrella'}).click()
  await expect(page.getByRole('dialog')).toContainText('2 de 30 momentos compartidos')

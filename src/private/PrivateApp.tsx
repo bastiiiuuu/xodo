@@ -46,6 +46,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  const [message,setMessage]=useState('')
  const [musicVersion,setMusicVersion]=useState(0)
  const authRevision=useRef(0)
+ const notificationRevision=useRef(0)
  const operationInFlight=useRef(false)
  const currentUser=useRef<string|null>(null)
  const client=supabase
@@ -54,6 +55,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  const load = useCallback(async()=>{
   if(!client) return
   const revision=authRevision.current
+  const noticeRevision=++notificationRevision.current
   const [c,r,n,p,s]=await Promise.all([
    client.from('coupons').select('id,name,experience,category,notice_hours,revision,unlimited').order('id'),
    client.from('coupon_requests').select('id,coupon_id,status,scheduled_for,proposed_for,proposed_by').order('requested_at',{ascending:false}),
@@ -64,7 +66,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
   const failure=c.error||r.error||n.error||p.error||s.error
   if(revision!==authRevision.current) return
   if(failure){setStates([]);setError('No se pudieron cargar los datos. Comprueba la configuración del proyecto y las migraciones.');return}
-  setCoupons((c.data??[]) as Coupon[]);setRequests((r.data??[]) as Request[]);setNotifications((n.data??[]) as Notification[]);setProgress(typeof p.data==='number'?p.data:null);setStates((s.data??[]) as CouponState[])
+  setCoupons((c.data??[]) as Coupon[]);setRequests((r.data??[]) as Request[]);if(noticeRevision===notificationRevision.current)setNotifications((n.data??[]) as Notification[]);setProgress(typeof p.data==='number'?p.data:null);setStates((s.data??[]) as CouponState[])
  },[client,role])
  useEffect(()=>{
   if(!client)return
@@ -87,6 +89,22 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
   return()=>{active=false;revisionRef.current++;listener.subscription.unsubscribe()}
  },[client,invitationToken])
  useEffect(()=>{let active=true;if(user&&role&&pinOk)queueMicrotask(()=>{if(active)void load()});return()=>{active=false}},[user,role,pinOk,load])
+ useEffect(()=>{
+  if(!client||!user||!role||!pinOk)return
+  let active=true
+  const noticeRef=notificationRevision
+  const refreshNotices=async()=>{
+   if(document.visibilityState!=='visible')return
+   const revision=++notificationRevision.current,auth=authRevision.current
+   try{
+    const {data,error}=await client.from('notifications').select('id,kind,created_at,read_at').order('created_at',{ascending:false}).limit(100)
+    if(active&&!error&&revision===notificationRevision.current&&auth===authRevision.current)setNotifications((data??[]) as Notification[])
+   }catch{/* Keep the current list until the next refresh. */}
+  }
+  const timer=window.setInterval(()=>void refreshNotices(),60000)
+  document.addEventListener('visibilitychange',refreshNotices)
+  return()=>{active=false;noticeRef.current++;window.clearInterval(timer);document.removeEventListener('visibilitychange',refreshNotices)}
+ },[client,user,role,pinOk])
  async function signIn(event:FormEvent){
   event.preventDefault();if(!client)return;setBusy(true);setError('')
   try{
