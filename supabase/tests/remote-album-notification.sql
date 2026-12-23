@@ -21,4 +21,12 @@ do $$begin
   raise exception 'Expected exactly one album notice per admin';
  end if;
 end$$;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','e4000000-0000-4000-8000-000000000001',true);
+select public.set_album_cover('e4000000-0000-4000-8000-000000000004');
+do $$begin
+ if not exists(select 1 from public.media_assets where id='e4000000-0000-4000-8000-000000000004' and is_cover) then
+  raise exception 'Cover not set';
+ end if;
+end$$;
 rollback;

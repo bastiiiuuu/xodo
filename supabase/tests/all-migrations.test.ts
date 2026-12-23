@@ -46,8 +46,15 @@ describe('migraciones completas desde una base vacía simulada',()=>{
    await db.query("insert into storage.objects(bucket_id,name,metadata) values('xodo-private',$1,$2::jsonb)",[photo.object_path,JSON.stringify({mimetype:'image/jpeg',size:3})])
    await db.query('select public.publish_media($1)',[photo.id])
    await db.query('select public.publish_media($1)',[photo.id])
+   await db.query('select public.set_album_cover($1)',[photo.id])
+   expect((await db.query<{is_cover:boolean}>('select is_cover from public.media_assets where id=$1',[photo.id])).rows[0].is_cover).toBe(true)
+   const second=(await db.query<{id:string;object_path:string}>("select * from public.reserve_media('album',1::smallint,'image/jpeg',3,$1,'')",['b'.repeat(64)])).rows[0]
+   await db.query("insert into storage.objects(bucket_id,name,metadata) values('xodo-private',$1,$2::jsonb)",[second.object_path,JSON.stringify({mimetype:'image/jpeg',size:3})])
+   await db.query('select public.publish_media($1)',[second.id])
+   await db.query('select public.set_album_cover($1)',[second.id])
+   expect((await db.query('select id from public.media_assets where coupon_id=1 and is_cover')).rows).toEqual([{id:second.id}])
    await db.exec("select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false)")
-   expect((await db.query("select * from public.notifications where kind='album_photo' and request_id=$1",[request])).rows).toHaveLength(1)
+   expect((await db.query("select * from public.notifications where kind='album_photo' and request_id=$1",[request])).rows).toHaveLength(2)
   }finally{await db.close()}
  },30000)
 })

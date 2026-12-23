@@ -2,7 +2,7 @@ import {useCallback,useEffect,useRef,useState,type ChangeEvent} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {formatSantiago} from './dates'
 
-type Asset={id:string;owner_id:string;object_path:string;section:string;coupon_id:number|null;state:string;caption:string;position:number;revision:number;created_at:string}
+type Asset={id:string;owner_id:string;object_path:string;section:string;coupon_id:number|null;state:string;caption:string;position:number;revision:number;created_at:string;is_cover:boolean}
 type Completion={coupon_id:number}
 const allowed=['image/jpeg','image/png','image/webp','image/heic','image/heif']
 const maxInput=20*1024*1024
@@ -36,7 +36,7 @@ export function MediaManager({client,role,userId}:{client:SupabaseClient;role:'a
   const version=++refreshVersion.current
   window.clearTimeout(renewTimer.current)
   try{
-  const [a,c]=await Promise.all([client.from('media_assets').select('id,owner_id,object_path,section,coupon_id,state,caption,position,revision,created_at').order('position').order('created_at',{ascending:false}),client.from('coupon_completions').select('coupon_id').order('coupon_id')])
+  const [a,c]=await Promise.all([client.from('media_assets').select('id,owner_id,object_path,section,coupon_id,state,caption,position,revision,created_at,is_cover').order('position').order('created_at',{ascending:false}),client.from('coupon_completions').select('coupon_id').order('coupon_id')])
   if(version!==refreshVersion.current)return
   if(a.error||c.error){setStatus('No se pudo cargar la biblioteca.');renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000);return}
   const visible=(a.data??[]) as Asset[];setAssets(visible);setCompleted((c.data??[]) as Completion[])
@@ -103,13 +103,19 @@ export function MediaManager({client,role,userId}:{client:SupabaseClient;role:'a
    setStatus('Información guardada.');await refresh()
   }catch{setStatus('No se pudo confirmar el cambio. Actualiza la biblioteca antes de reintentar.')}finally{setBusy(false)}
  }
+ async function setCover(asset:Asset){
+  setBusy(true)
+  try{const {error}=await client.rpc('set_album_cover',{p_asset_id:asset.id});setStatus(error?'No se pudo elegir la portada.':'Portada actualizada.');if(!error)await refresh()}
+  catch{setStatus('No se pudo elegir la portada.')}
+  finally{setBusy(false)}
+ }
  return <section id="recuerdos" className="private-panel"><h2>Fotografías privadas</h2><p>Las imágenes se convierten en el dispositivo a JPEG de hasta 2000 píxeles. HEIC y HEIF dependen de la compatibilidad del dispositivo.</p>
  <label>Sección<select value={section} onChange={e=>setSection(e.target.value)}>{role==='admin'&&<><option value="intro">Introducción</option><option value="home">Inicio</option><option value="access">Acceso</option></>}<option value="album">Álbum de una experiencia</option></select></label>
  {section==='album'&&<label>Experiencia completada<select value={coupon} onChange={e=>setCoupon(e.target.value)}><option value="">Selecciona una experiencia</option>{completed.map(c=><option value={c.coupon_id} key={c.coupon_id}>Momento {String(c.coupon_id).padStart(3,'0')}</option>)}</select></label>}
  <label>Seleccionar imágenes<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple disabled={busy} onChange={e=>void upload(e)}/></label><p role="status">{status}</p><button onClick={()=>void refresh()} disabled={busy}>Actualizar biblioteca</button>
  <label>Ver recuerdos<select value={galleryFilter} onChange={e=>setGalleryFilter(e.target.value)}><option value="all">Todas las fotografías</option><option value="album">Álbum de experiencias</option>{[...new Set(assets.filter(a=>a.section==='album'&&a.coupon_id!==null).map(a=>a.coupon_id as number))].sort((a,b)=>a-b).map(id=><option key={id} value={String(id)}>Momento {String(id).padStart(3,'0')}</option>)}</select></label>
  <label>Ordenar recuerdos<select value={galleryOrder} onChange={e=>setGalleryOrder(e.target.value as 'manual'|'newest'|'oldest')}><option value="manual">Orden elegido</option><option value="newest">Más recientes primero</option><option value="oldest">Más antiguos primero</option></select></label>
- <div className="media-grid">{assets.filter(asset=>galleryFilter==='all'||(asset.section==='album'&&(galleryFilter==='album'||String(asset.coupon_id)===galleryFilter))).sort((a,b)=>galleryOrder==='manual'?0:(galleryOrder==='newest'?-1:1)*a.created_at.localeCompare(b.created_at)).map(asset=>{const canManage=role==='admin'||asset.owner_id===userId;return <article key={asset.id}>{urls[asset.id]?<button className="media-preview" aria-label={`Ampliar ${asset.caption||'fotografía'}`} onClick={()=>setViewing(asset)}><img src={urls[asset.id]} alt="" loading="lazy"/></button>:<div className="media-pending">{asset.state==='pending'?'Pendiente':'Vista previa no disponible'}</div>}<p>{asset.caption||asset.section}{asset.coupon_id?` · momento ${asset.coupon_id}`:''}</p>{asset.created_at&&<p>Agregada el {formatSantiago(asset.created_at)}</p>}{asset.state==='published'&&<button disabled={busy} onClick={()=>void download(asset)}>Descargar</button>}{asset.state==='pending'&&asset.owner_id===userId&&<button disabled={busy} onClick={()=>void retry(asset)}>Reintentar publicación</button>}{canManage&&<button disabled={busy} onClick={()=>void remove(asset)}>{asset.state==='pending'?'Descartar':'Eliminar'}</button>}{canManage&&asset.state==='published'&&<MediaEdit key={`${asset.id}:${asset.revision}`} asset={asset} busy={busy} onSave={(caption,position)=>void edit(asset,caption,position)}/>}</article>})}</div>
+ <div className="media-grid">{assets.filter(asset=>galleryFilter==='all'||(asset.section==='album'&&(galleryFilter==='album'||String(asset.coupon_id)===galleryFilter))).sort((a,b)=>galleryOrder==='manual'?0:(galleryOrder==='newest'?-1:1)*a.created_at.localeCompare(b.created_at)).map(asset=>{const canManage=role==='admin'||asset.owner_id===userId;return <article key={asset.id}>{urls[asset.id]?<button className="media-preview" aria-label={`Ampliar ${asset.caption||'fotografía'}`} onClick={()=>setViewing(asset)}><img src={urls[asset.id]} alt="" loading="lazy"/></button>:<div className="media-pending">{asset.state==='pending'?'Pendiente':'Vista previa no disponible'}</div>}<p>{asset.caption||asset.section}{asset.coupon_id?` · momento ${asset.coupon_id}`:''}{asset.is_cover?' · Portada':''}</p>{asset.created_at&&<p>Agregada el {formatSantiago(asset.created_at)}</p>}{asset.section==='album'&&asset.state==='published'&&!asset.is_cover&&<button disabled={busy} onClick={()=>void setCover(asset)}>Elegir como portada</button>}{asset.state==='published'&&<button disabled={busy} onClick={()=>void download(asset)}>Descargar</button>}{asset.state==='pending'&&asset.owner_id===userId&&<button disabled={busy} onClick={()=>void retry(asset)}>Reintentar publicación</button>}{canManage&&<button disabled={busy} onClick={()=>void remove(asset)}>{asset.state==='pending'?'Descartar':'Eliminar'}</button>}{canManage&&asset.state==='published'&&<MediaEdit key={`${asset.id}:${asset.revision}`} asset={asset} busy={busy} onSave={(caption,position)=>void edit(asset,caption,position)}/>}</article>})}</div>
  {viewing&&urls[viewing.id]&&<MediaViewer src={urls[viewing.id]} caption={viewing.caption} onClose={()=>setViewing(null)}/>}</section>
 }
 function MediaViewer({src,caption,onClose}:{src:string;caption:string;onClose:()=>void}){

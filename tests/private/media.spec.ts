@@ -44,17 +44,18 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  const encode=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
  const token=`${encode({alg:'none'})}.${encode({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
  let asset={id:'00000000-0000-4000-8000-000000000011',owner_id:user.id,object_path:`${user.id}/photo`,section:'intro',coupon_id:null,state:'pending',caption:'',position:0,revision:1,created_at:'2026-12-01T12:00:00Z'}
- let edit:Record<string,unknown>|null=null,publicationAttempts=0,signs=0
+ let edit:Record<string,unknown>|null=null,publicationAttempts=0,signs=0,albumCover=false
  await page.route('https://xodo-test.invalid/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname
   const json=(body:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)})
   if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake',user})
   if(path==='/auth/v1/user')return json(user)
   if(path==='/rest/v1/user_roles')return json([{role:'admin'}])
-  if(path==='/rest/v1/media_assets')return json([asset,{...asset,id:'00000000-0000-4000-8000-000000000012',object_path:`${user.id}/album`,section:'album',coupon_id:1,state:'published',caption:'Álbum de prueba',created_at:'2026-12-02T12:00:00Z'}])
+  if(path==='/rest/v1/media_assets')return json([asset,{...asset,id:'00000000-0000-4000-8000-000000000012',object_path:`${user.id}/album`,section:'album',coupon_id:1,state:'published',caption:'Álbum de prueba',created_at:'2026-12-02T12:00:00Z',is_cover:albumCover}])
   if(['/rest/v1/coupons','/rest/v1/coupon_requests','/rest/v1/notifications','/rest/v1/coupon_completions'].includes(path))return json([])
   if(path==='/rest/v1/rpc/publish_media'){publicationAttempts++;if(publicationAttempts===1)return route.abort('failed');asset={...asset,state:'published'};return json(null)}
   if(path==='/rest/v1/rpc/edit_media'){edit=request.postDataJSON() as Record<string,unknown>;asset={...asset,caption:String(edit.p_caption),position:Number(edit.p_position),revision:2};return json(asset)}
+  if(path==='/rest/v1/rpc/set_album_cover'){albumCover=true;return json(null)}
   if(path.startsWith('/storage/v1/object/sign/')){signs++;return json({signedURL:`/object/sign/xodo-private/example?token=${signs}`})}
   return json({message:'unused'},404)
  })
@@ -62,6 +63,9 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  await page.getByLabel('Ver recuerdos').selectOption('1')
  await expect(page.getByText('Álbum de prueba',{exact:false})).toBeVisible()
+ await page.getByRole('button',{name:'Elegir como portada'}).click()
+ await expect(page.getByText('Portada actualizada.')).toBeVisible()
+ await expect(page.locator('.media-grid article')).toContainText('Portada')
  await expect(page.getByRole('button',{name:'Reintentar publicación'})).toHaveCount(0)
  await page.getByLabel('Ver recuerdos').selectOption('all')
  await page.getByLabel('Ordenar recuerdos').selectOption('newest')
