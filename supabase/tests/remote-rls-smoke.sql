@@ -5,8 +5,24 @@ insert into auth.users (id,email,email_confirmed_at) values
  ('e1000000-0000-4000-8000-000000000002','xodo-recipient@example.invalid',now()),
  ('e1000000-0000-4000-8000-000000000003','xodo-outsider@example.invalid',now());
 insert into public.user_roles (user_id,role) values
- ('e1000000-0000-4000-8000-000000000001','admin'),
- ('e1000000-0000-4000-8000-000000000002','recipient');
+ ('e1000000-0000-4000-8000-000000000001','admin');
+create temporary table test_invitation (token text) on commit drop;
+grant select,insert on test_invitation to authenticated;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000001',true);
+insert into test_invitation select public.issue_recipient_invitation();
+select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000002',true);
+do $$begin
+ if public.redeem_recipient_invitation((select token from test_invitation)) <> 'ok' then
+  raise exception 'Recipient could not redeem the invitation';
+ end if;
+end$$;
+select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000003',true);
+do $$begin
+ if public.redeem_recipient_invitation((select token from test_invitation)) <> 'unavailable' then
+  raise exception 'Used invitation was not rejected';
+ end if;
+end$$;
 
 set local role anon;
 do $$begin
