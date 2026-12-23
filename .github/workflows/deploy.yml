@@ -1,6 +1,11 @@
 name: Publicar vista previa en GitHub Pages
 on:
   workflow_dispatch:
+    inputs:
+      private_beta:
+        description: 'Habilitar acceso privado experimental'
+        type: boolean
+        default: false
 permissions:
   contents: read
   pages: write
@@ -19,12 +24,18 @@ jobs:
           cache: npm
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - run: npm ci
-      - name: Compilar sin acceso privado experimental
+      - name: Compilar la aplicación
         env:
           REPO_NAME: ${{ github.event.repository.name }}
           OWNER_NAME: ${{ github.repository_owner }}
-          VITE_ENABLE_PRIVATE_BETA: 'false'
+          VITE_ENABLE_PRIVATE_BETA: ${{ inputs.private_beta && 'true' || 'false' }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
+          if [ "$VITE_ENABLE_PRIVATE_BETA" = "true" ] && { [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; }; then
+            echo "Faltan la URL o la clave pública de Supabase."
+            exit 1
+          fi
           if [ "${REPO_NAME,,}" = "${OWNER_NAME,,}.github.io" ]; then
             export VITE_BASE_PATH=/
           else
