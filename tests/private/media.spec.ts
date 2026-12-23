@@ -51,7 +51,7 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
   if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake',user})
   if(path==='/auth/v1/user')return json(user)
   if(path==='/rest/v1/user_roles')return json([{role:'admin'}])
-  if(path==='/rest/v1/media_assets')return json([asset,{...asset,id:'00000000-0000-4000-8000-000000000012',object_path:`${user.id}/album`,section:'album',coupon_id:1,state:'published',caption:'Álbum de prueba',created_at:'2026-12-02T12:00:00Z',is_cover:albumCover}])
+  if(path==='/rest/v1/media_assets')return json([asset,{...asset,id:'00000000-0000-4000-8000-000000000012',owner_id:'00000000-0000-4000-8000-000000000002',object_path:`${user.id}/album`,section:'album',coupon_id:1,state:'published',caption:'Álbum de prueba',created_at:'2026-12-02T12:00:00Z',is_cover:albumCover}])
   if(['/rest/v1/coupons','/rest/v1/coupon_requests','/rest/v1/notifications','/rest/v1/coupon_completions'].includes(path))return json([])
   if(path==='/rest/v1/rpc/publish_media'){publicationAttempts++;if(publicationAttempts===1)return route.abort('failed');asset={...asset,state:'published'};return json(null)}
   if(path==='/rest/v1/rpc/edit_media'){edit=request.postDataJSON() as Record<string,unknown>;asset={...asset,caption:String(edit.p_caption),position:Number(edit.p_position),revision:2};return json(asset)}
@@ -63,6 +63,7 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  await page.getByLabel('Ver recuerdos').selectOption('1')
  await expect(page.getByText('Álbum de prueba',{exact:false})).toBeVisible()
+ await expect(page.locator('.media-grid article')).toContainText('por la otra persona')
  await page.getByRole('button',{name:'Elegir como portada'}).click()
  await expect(page.getByText('Portada actualizada.')).toBeVisible()
  await expect(page.locator('.media-grid article')).toContainText('Portada')
