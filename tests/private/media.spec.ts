@@ -43,7 +43,7 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'admin@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const encode=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
  const token=`${encode({alg:'none'})}.${encode({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
- let asset={id:'00000000-0000-4000-8000-000000000011',owner_id:user.id,object_path:`${user.id}/photo`,section:'intro',coupon_id:null,state:'pending',caption:'',position:0,revision:1}
+ let asset={id:'00000000-0000-4000-8000-000000000011',owner_id:user.id,object_path:`${user.id}/photo`,section:'intro',coupon_id:null,state:'pending',caption:'',position:0,revision:1,created_at:'2026-12-01T12:00:00Z'}
  let edit:Record<string,unknown>|null=null,publicationAttempts=0,signs=0
  await page.route('https://xodo-test.invalid/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname
@@ -51,7 +51,7 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
   if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake',user})
   if(path==='/auth/v1/user')return json(user)
   if(path==='/rest/v1/user_roles')return json([{role:'admin'}])
-  if(path==='/rest/v1/media_assets')return json([asset,{...asset,id:'00000000-0000-4000-8000-000000000012',object_path:`${user.id}/album`,section:'album',coupon_id:1,state:'published',caption:'Álbum de prueba'}])
+  if(path==='/rest/v1/media_assets')return json([asset,{...asset,id:'00000000-0000-4000-8000-000000000012',object_path:`${user.id}/album`,section:'album',coupon_id:1,state:'published',caption:'Álbum de prueba',created_at:'2026-12-02T12:00:00Z'}])
   if(['/rest/v1/coupons','/rest/v1/coupon_requests','/rest/v1/notifications','/rest/v1/coupon_completions'].includes(path))return json([])
   if(path==='/rest/v1/rpc/publish_media'){publicationAttempts++;if(publicationAttempts===1)return route.abort('failed');asset={...asset,state:'published'};return json(null)}
   if(path==='/rest/v1/rpc/edit_media'){edit=request.postDataJSON() as Record<string,unknown>;asset={...asset,caption:String(edit.p_caption),position:Number(edit.p_position),revision:2};return json(asset)}
@@ -64,6 +64,11 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  await expect(page.getByText('Álbum de prueba',{exact:false})).toBeVisible()
  await expect(page.getByRole('button',{name:'Reintentar publicación'})).toHaveCount(0)
  await page.getByLabel('Ver recuerdos').selectOption('all')
+ await page.getByLabel('Ordenar recuerdos').selectOption('newest')
+ await expect(page.locator('.media-grid article').first()).toContainText('Álbum de prueba')
+ await page.getByLabel('Ordenar recuerdos').selectOption('oldest')
+ await expect(page.locator('.media-grid article').first()).toContainText('intro')
+ await page.getByLabel('Ordenar recuerdos').selectOption('manual')
  await page.getByLabel('Seleccionar imágenes').setInputFiles({name:'foto.heic',mimeType:'image/heic',buffer:Buffer.from('archivo no decodificable')})
  await expect(page.getByText('El dispositivo no pudo abrir esta imagen.',{exact:false})).toBeVisible()
  await page.getByRole('button',{name:'Reintentar publicación'}).click()
