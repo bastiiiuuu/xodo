@@ -29,20 +29,22 @@ export function MediaManager({client,role,userId}:{client:SupabaseClient;role:'a
  const [assets,setAssets]=useState<Asset[]>([]),[urls,setUrls]=useState<Record<string,string>>({}),[completed,setCompleted]=useState<Completion[]>([])
  const [section,setSection]=useState(role==='admin'?'intro':'album'),[coupon,setCoupon]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false)
  const [viewing,setViewing]=useState<Asset|null>(null)
- const refreshVersion=useRef(0)
- const refresh=useCallback(async()=>{
+ const refreshVersion=useRef(0),renewTimer=useRef<number|undefined>(undefined)
+ const refresh=useCallback(async function refreshLibrary(){
   const version=++refreshVersion.current
+  window.clearTimeout(renewTimer.current)
   try{
   const [a,c]=await Promise.all([client.from('media_assets').select('id,owner_id,object_path,section,coupon_id,state,caption,position,revision').order('position').order('created_at',{ascending:false}),client.from('coupon_completions').select('coupon_id').order('coupon_id')])
   if(version!==refreshVersion.current)return
-  if(a.error||c.error){setStatus('No se pudo cargar la biblioteca.');return}
+  if(a.error||c.error){setStatus('No se pudo cargar la biblioteca.');renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000);return}
   const visible=(a.data??[]) as Asset[];setAssets(visible);setCompleted((c.data??[]) as Completion[])
   const signed=await Promise.all(visible.filter(x=>x.state==='published').map(async x=>{try{const r=await client.storage.from('xodo-private').createSignedUrl(x.object_path,60);return [x.id,r.data?.signedUrl] as const}catch{return [x.id,undefined] as const}}))
   if(version!==refreshVersion.current)return
   setUrls(Object.fromEntries(signed.filter((pair):pair is readonly [string,string]=>!!pair[1])))
-  }catch{if(version===refreshVersion.current)setStatus('No se pudo cargar la biblioteca. Inténtalo nuevamente.')}
+  if(visible.some(x=>x.state==='published'))renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000)
+  }catch{if(version===refreshVersion.current){setStatus('No se pudo cargar la biblioteca. Inténtalo nuevamente.');renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000)}}
  },[client])
- useEffect(()=>{let active=true;const version=refreshVersion;queueMicrotask(()=>{if(active)void refresh()});return()=>{active=false;version.current++}},[refresh])
+ useEffect(()=>{let active=true;const version=refreshVersion;queueMicrotask(()=>{if(active)void refresh()});return()=>{active=false;version.current++;window.clearTimeout(renewTimer.current)}},[refresh])
  async function upload(event:ChangeEvent<HTMLInputElement>){
   const files=Array.from(event.target.files??[]);event.target.value='';if(!files.length)return
   if(section==='album'&&!coupon){setStatus('Selecciona una experiencia completada.');return}
