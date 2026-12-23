@@ -43,9 +43,9 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path==='/rest/v1/rpc/get_experience_progress')return json(2)
   if(path==='/rest/v1/rpc/get_coupon_states')return json([{coupon_id:1,state:'confirmed',already_completed:false},{coupon_id:2,state:'rescheduled',already_completed:false},{coupon_id:3,state:committed?'requested':'available',already_completed:false}])
   if(path==='/rest/v1/rpc/mark_intro_seen'){markCalls++;if(markCalls===1)return route.abort('failed');seen=true;return json(null)}
-  if(path==='/rest/v1/media_assets')return json(new URL(req.url()).searchParams.has('section')?[photo,{...photo,id:'photo-duplicate',object_path:'user/photo-duplicate'}]:[])
+  if(path==='/rest/v1/media_assets'){const section=new URL(req.url()).searchParams.get('section');return json(section==='eq.home'?[{...photo,id:'home-duplicate',object_path:'user/home-duplicate',caption:'Foto repetida'},{...photo,id:'home-photo',object_path:'user/home-photo',content_hash:'home-hash',caption:'Recuerdo del inicio'}]:section?[photo,{...photo,id:'photo-duplicate',object_path:'user/photo-duplicate'}]:[])}
   if(path.startsWith('/storage/v1/object/sign/xodo-audio/')&&req.method()==='POST')return json({signedURL:'/object/sign/xodo-audio/test?token=test'})
-  if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST'){signCalls++;return json({signedURL:'/object/sign/xodo-private/story?token=test'})}
+  if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST'){if(!path.includes('home-photo'))signCalls++;return json({signedURL:'/object/sign/xodo-private/story?token=test'})}
   if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET')return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6XQAAAAASUVORK5CYII=','base64')})
   if(path==='/rest/v1/coupons')return json([{id:1,name:'Una cita de película',experience:'Cine',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:2,name:'Un cafecito contigo',experience:'Cafetería',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:3,name:'Una mesa para dos',experience:'Restaurante',category:'Salidas',notice_hours:168,revision:1,unlimited:false}])
   if(path==='/rest/v1/coupon_requests')return json([{id:'request-1',coupon_id:1,status:'confirmed',scheduled_for:confirmedAt,proposed_for:null,proposed_by:null},{id:'request-2',coupon_id:2,status:'rescheduled',scheduled_for:confirmedAt,proposed_for:proposalAt,proposed_by:user.id}])
@@ -70,6 +70,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  expect(signCalls).toBe(1)
  await page.getByRole('button',{name:'Saltar introducción'}).click()
  await expect(page.getByRole('button',{name:'Ver nuestra historia'})).toBeVisible();expect(markCalls).toBe(1)
+ await expect(page.getByAltText('Recuerdo del inicio')).toBeVisible()
  await page.getByRole('combobox',{name:'Compañero'}).selectOption('cat')
  await page.getByLabel('Color de fondo').selectOption('rose')
  await page.getByLabel('Gorro navideño').check()
