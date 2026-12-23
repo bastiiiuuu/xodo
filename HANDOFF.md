@@ -12,7 +12,7 @@ Para comprobar el proyecto ejecuta `npm run build`, `npm run lint`, `npm run tes
 
 ## Qué está preparado
 
-La beta privada, desactivada por defecto, incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. La vista previa y numerosas reglas de base de datos se han probado localmente; varias pruebas de interfaz usan respuestas simuladas. Las 15 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó; faltan pruebas de los servicios y permisos con cuentas reales de prueba.
+La beta privada, desactivada por defecto, incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. La vista previa y numerosas reglas de base de datos se han probado localmente; varias pruebas de interfaz usan respuestas simuladas. Las 16 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó. Algunas pruebas con cuentas temporales y Storage real pasaron; faltan más pruebas integrales.
 
 Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La cola y el emisor de Web Push están preparados de forma experimental, pero no están configurados ni han enviado notificaciones reales. No se incluyen fotografías personales ni música comercial.
 

@@ -13,7 +13,7 @@ if(!url||!anon||!service)throw new Error('Missing test environment')
 const options={auth:{persistSession:false,autoRefreshToken:false}}
 const privileged=createClient(url,service,options)
 const users=[],suffix=randomUUID(),password=randomBytes(24).toString('base64url'),clients={}
-let objectPath='',assetId='',browser,server
+let objectPath='',assetId='',browser,server,pinCreated=false
 const check=(result,label)=>{if(result.error)throw new Error(`${label}: ${result.error.message}`);return result.data}
 function runSql(sql){
  const tempDir=mkdtempSync(join(tmpdir(),'xodo-smoke-'))
@@ -24,7 +24,7 @@ function runSql(sql){
  }finally{rmSync(tempDir,{recursive:true,force:true})}
 }
 try{
- runSql(`do $$begin if exists(select 1 from public.user_roles) or exists(select 1 from public.recipient_invitations) then raise exception 'Integration test requires a clean project'; end if; end$$;`)
+ runSql(`do $$begin if exists(select 1 from public.user_roles) or exists(select 1 from public.recipient_invitations) or exists(select 1 from public.recipient_pin) then raise exception 'Integration test requires a clean project'; end if; end$$;`)
  for(const role of ['admin','recipient','outsider']){
   const email=`xodo-${role}-${suffix}@example.com`
   const data=check(await privileged.auth.admin.createUser({email,password,email_confirm:true}),`create ${role}`)
@@ -40,6 +40,7 @@ try{
  assert.equal(outsiderRows.length,0,'unlinked account sees catalog')
  assert.ok((await clients.outsider.rpc('issue_recipient_invitation')).error,'unlinked account can issue an invitation')
  assert.equal(check(await clients.admin.from('coupons').select('id'),'admin catalog').length,30)
+ check(await clients.admin.rpc('set_recipient_pin',{p_pin:'2468'}),'configure test PIN');pinCreated=true
  assert.equal(check(await clients.recipient.from('coupons').select('id'),'unlinked recipient catalog').length,0)
  const invitation=check(await clients.admin.rpc('issue_recipient_invitation'),'issue invitation')
  process.env.VITE_ENABLE_PRIVATE_BETA='true'
@@ -57,6 +58,10 @@ try{
  await page.getByRole('button',{name:'Entrar',exact:true}).click()
  await page.getByRole('button',{name:'Vincular mi cuenta'}).click()
  await page.getByRole('button',{name:'Dígito 1'}).waitFor()
+ for(const digit of '0000')await page.getByRole('button',{name:`Dígito ${digit}`}).click()
+ await page.getByText('Ese código no coincide.',{exact:false}).waitFor()
+ for(const digit of '2468')await page.getByRole('button',{name:`Dígito ${digit}`}).click()
+ await page.getByRole('button',{name:'Saltar introducción'}).waitFor()
  assert.equal(check(await clients.outsider.rpc('redeem_recipient_invitation',{p_token:invitation}),'reuse invitation'),'unavailable')
  assert.equal(check(await clients.recipient.from('coupons').select('id'),'recipient catalog').length,30)
  const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6XQAAAAASUVORK5CYII=','base64')
@@ -72,7 +77,7 @@ try{
  assert.equal(response.status,200,'recipient cannot download published image')
  assert.deepEqual(Buffer.from(await response.arrayBuffer()),image)
  assert.ok((await clients.outsider.storage.from('xodo-private').createSignedUrl(objectPath,60)).error,'unlinked account can sign published image')
- console.log('Auth, browser invitation, catalog access, private image upload and recipient download passed.')
+ console.log('Auth, browser invitation and PIN, catalog access, private image upload and recipient download passed.')
 }finally{
  try{await browser?.close()}catch{console.error('Test browser cleanup failed');process.exitCode=1}
  try{await server?.close()}catch{console.error('Test server cleanup failed');process.exitCode=1}
@@ -87,7 +92,7 @@ try{
  if(users.length){
   try{
    const ids=users.map(u=>`'${u.id}'`).join(',')
-   runSql(`delete from public.recipient_invitations where issued_by in (${ids}); delete from public.audit_logs where actor_id in (${ids});`)
+   runSql(`delete from public.recipient_invitations where issued_by in (${ids}); delete from public.audit_logs where actor_id in (${ids}); ${pinCreated?'delete from public.recipient_pin where singleton;':''}`)
   }catch{console.error('Test invitation/audit cleanup failed');process.exitCode=1}
  }
  for(const user of users){
