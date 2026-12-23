@@ -6,12 +6,14 @@ import {execFileSync} from 'node:child_process'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {chromium} from '@playwright/test'
+import {createServer} from 'vite'
 const {XODO_TEST_URL:url,XODO_TEST_ANON:anon,XODO_TEST_SERVICE:service}=process.env
 if(!url||!anon||!service)throw new Error('Missing test environment')
 const options={auth:{persistSession:false,autoRefreshToken:false}}
 const privileged=createClient(url,service,options)
 const users=[],suffix=randomUUID(),password=randomBytes(24).toString('base64url'),clients={}
-let objectPath='',assetId=''
+let objectPath='',assetId='',browser,server
 const check=(result,label)=>{if(result.error)throw new Error(`${label}: ${result.error.message}`);return result.data}
 function runSql(sql){
  const tempDir=mkdtempSync(join(tmpdir(),'xodo-smoke-'))
@@ -40,7 +42,21 @@ try{
  assert.equal(check(await clients.admin.from('coupons').select('id'),'admin catalog').length,30)
  assert.equal(check(await clients.recipient.from('coupons').select('id'),'unlinked recipient catalog').length,0)
  const invitation=check(await clients.admin.rpc('issue_recipient_invitation'),'issue invitation')
- assert.equal(check(await clients.recipient.rpc('redeem_recipient_invitation',{p_token:invitation}),'redeem invitation'),'ok')
+ process.env.VITE_ENABLE_PRIVATE_BETA='true'
+ process.env.VITE_SUPABASE_URL=url
+ process.env.VITE_SUPABASE_PUBLISHABLE_KEY=anon
+ server=await createServer({server:{host:'127.0.0.1',port:5187,strictPort:true}})
+ await server.listen()
+ browser=await chromium.launch({headless:true})
+ const page=await browser.newPage()
+ await page.goto(`http://127.0.0.1:5187/#invite=${invitation}`)
+ await page.getByRole('heading',{name:'Iniciar sesión'}).waitFor()
+ assert.equal(new URL(page.url()).hash,'','invitation remains in address bar')
+ await page.getByLabel('Correo electrónico').fill(users[1].email)
+ await page.getByLabel('Contraseña').fill(password)
+ await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await page.getByRole('button',{name:'Vincular mi cuenta'}).click()
+ await page.getByRole('button',{name:'Dígito 1'}).waitFor()
  assert.equal(check(await clients.outsider.rpc('redeem_recipient_invitation',{p_token:invitation}),'reuse invitation'),'unavailable')
  assert.equal(check(await clients.recipient.from('coupons').select('id'),'recipient catalog').length,30)
  const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6XQAAAAASUVORK5CYII=','base64')
@@ -56,8 +72,10 @@ try{
  assert.equal(response.status,200,'recipient cannot download published image')
  assert.deepEqual(Buffer.from(await response.arrayBuffer()),image)
  assert.ok((await clients.outsider.storage.from('xodo-private').createSignedUrl(objectPath,60)).error,'unlinked account can sign published image')
- console.log('Auth, invitation, catalog access, private image upload and recipient download passed.')
+ console.log('Auth, browser invitation, catalog access, private image upload and recipient download passed.')
 }finally{
+ try{await browser?.close()}catch{console.error('Test browser cleanup failed');process.exitCode=1}
+ try{await server?.close()}catch{console.error('Test server cleanup failed');process.exitCode=1}
  if(objectPath){
   const removed=await privileged.storage.from('xodo-private').remove([objectPath])
   if(removed.error){console.error('Test object cleanup failed:',removed.error.message);process.exitCode=1}
