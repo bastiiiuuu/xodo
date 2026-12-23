@@ -5,7 +5,7 @@ La aplicación todavía no está lista para datos privados. El workflow de Pages
 1. Crea o selecciona un repositorio de GitHub autorizado y sube el código sin archivos `.env.local` ni contenido personal.
 2. En Settings → Pages, elige GitHub Actions como origen.
 3. En Actions, ejecuta manualmente «Publicar vista previa en GitHub Pages». El workflow calcula la ruta base para el repositorio o el sitio de usuario/organización.
-4. Comprueba el resultado en la URL que GitHub informe. No hay una URL definitiva verificada todavía.
+4. Comprueba el resultado en la URL que GitHub informe. La vista previa actual está en https://bastiiiuuu.github.io/xodo/; todavía no es la entrega privada definitiva.
 
 Para ensayar un subdirectorio localmente en PowerShell: `$env:VITE_BASE_PATH='/xodo/'; npm run build; npm run preview -- --host 127.0.0.1` y abre la ruta `/xodo/` indicada por Vite. Una instalación PWA requiere HTTPS o localhost. En iPhone se utiliza Compartir → Añadir a pantalla de inicio; la instalación física y Web Push siguen sin probarse.
 

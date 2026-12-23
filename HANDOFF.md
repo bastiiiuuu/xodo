@@ -1,6 +1,6 @@
 # Xodó: entrega provisional
 
-**Todavía no está listo para entregar ni para guardar fotografías personales.** Existe una vista previa pública y una interfaz privada experimental, pero el backend real, la seguridad y los dispositivos físicos aún no se han verificado. No hay una URL de producción ni un QR definitivos.
+**Todavía no está listo para entregar ni para guardar fotografías personales.** La [vista previa pública](https://bastiiiuuu.github.io/xodo/) está disponible; la interfaz privada experimental sigue desactivada. El backend real se ha probado parcialmente, pero faltan revisiones de seguridad y pruebas en dispositivos físicos. No hay un QR definitivo.
 
 ## Ver la vista previa en este computador
 
@@ -14,7 +14,7 @@ Para comprobar el proyecto ejecuta `npm run build`, `npm run lint`, `npm run tes
 
 La beta privada, desactivada por defecto, incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. La vista previa y numerosas reglas de base de datos se han probado localmente; varias pruebas de interfaz usan respuestas simuladas. Las 15 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó; faltan pruebas de los servicios y permisos con cuentas reales de prueba.
 
-Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual para publicar una vista previa en GitHub Pages. La cola y el emisor de Web Push están preparados de forma experimental, pero no están configurados ni han enviado notificaciones reales. No se incluyen fotografías personales ni música comercial.
+Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La cola y el emisor de Web Push están preparados de forma experimental, pero no están configurados ni han enviado notificaciones reales. No se incluyen fotografías personales ni música comercial.
 
 ## Antes de usarlo con datos reales
 
@@ -28,6 +28,6 @@ La interfaz experimental contiene controles para subir imágenes y audio desde e
 
 ## Instalación y QR
 
-En un iPhone compatible, una vez que exista una URL HTTPS verificada, abre la página en Safari y usa Compartir → Añadir a pantalla de inicio. La instalación física y Web Push en iPhone aún no se han probado. Genera el QR solo después de confirmar la URL definitiva; por ahora no existe uno.
+En un iPhone compatible, abre la vista previa HTTPS en Safari y usa Compartir → Añadir a pantalla de inicio. La instalación física y Web Push en iPhone aún no se han probado. Genera el QR de entrega solo después de confirmar la URL definitiva y completar la aplicación privada; por ahora no existe uno.
 
 Consulta [SECURITY.md](SECURITY.md) para los límites de seguridad y [TASKS.md](TASKS.md) para los trabajos pendientes. La función push no está desplegada ni programada; los recordatorios internos tampoco están activados en el proyecto remoto.
