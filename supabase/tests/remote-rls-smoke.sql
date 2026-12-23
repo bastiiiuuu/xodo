@@ -44,4 +44,31 @@ do $$begin
  exception when insufficient_privilege then null;
  end;
 end$$;
+reset role;
+-- The opening date may not yet have arrived; create a transactional fixture without
+-- changing the production clock or bypassing the application's opening rule.
+insert into public.coupon_requests(id,coupon_id,recipient_id,scheduled_for,originally_requested_for,status,idempotency_key)
+values('e2000000-0000-4000-8000-000000000001',1,'e1000000-0000-4000-8000-000000000002',
+ now()+interval '7 days',now()+interval '7 days','requested','e2000000-0000-4000-8000-000000000002');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000002',true);
+do $$begin
+ begin
+  perform public.update_coupon_request('e2000000-0000-4000-8000-000000000001','confirm');
+  raise exception 'Recipient can confirm a request';
+ exception when insufficient_privilege then null;
+ end;
+end$$;
+select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000001',true);
+do $$begin
+ if (public.update_coupon_request('e2000000-0000-4000-8000-000000000001','confirm')).status <> 'confirmed' then
+  raise exception 'Admin confirmation failed';
+ end if;
+end$$;
+reset role;
+do $$begin
+ if (select count(*) from public.notification_jobs where request_id='e2000000-0000-4000-8000-000000000001') <> 4 then
+  raise exception 'Expected four reminder jobs';
+ end if;
+end$$;
 rollback;
