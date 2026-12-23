@@ -2,15 +2,15 @@ import {useEffect,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {avatarDefaults,type AvatarSettings} from './avatarDefaults'
 export function Avatar({client,onSaved}:{client:SupabaseClient;onSaved:(settings:AvatarSettings)=>void}){
- const [settings,setSettings]=useState(avatarDefaults),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[status,setStatus]=useState('')
+ const [settings,setSettings]=useState(avatarDefaults),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[status,setStatus]=useState(''),[attempt,setAttempt]=useState(0)
  useEffect(()=>{
   let active=true
   void Promise.resolve(client.rpc('get_avatar_preferences')).then(({data,error})=>{
    if(active&&!error&&data?.[0]){setSettings(data[0] as AvatarSettings);onSaved(data[0] as AvatarSettings);setLoaded(true)}
-   else if(active)setStatus('No se pudo cargar la personalización. Vuelve a entrar para reintentar.')
-  }).catch(()=>{if(active)setStatus('No se pudo cargar la personalización. Vuelve a entrar para reintentar.')})
+   else if(active)setStatus('No se pudo cargar la personalización.')
+  }).catch(()=>{if(active)setStatus('No se pudo cargar la personalización.')})
   return()=>{active=false}
- },[client,onSaved])
+ },[client,onSaved,attempt])
  async function save(){
   setBusy(true);setStatus('')
   try{
@@ -25,7 +25,7 @@ export function Avatar({client,onSaved}:{client:SupabaseClient;onSaved:(settings
  <label>Compañero<select disabled={!loaded||busy} value={settings.avatar_style} onChange={e=>setSettings({...settings,avatar_style:e.target.value as AvatarSettings['avatar_style']})}><option value="shark">Traje de tiburón</option><option value="cat">Gatito</option></select></label>
  <label>Color de fondo<select disabled={!loaded||busy} value={settings.avatar_background} onChange={e=>setSettings({...settings,avatar_background:e.target.value as AvatarSettings['avatar_background']})}><option value="lilac">Lila</option><option value="rose">Rosado</option><option value="night">Noche</option></select></label>
  <label><input type="checkbox" disabled={!loaded||busy} checked={settings.avatar_festive} onChange={e=>setSettings({...settings,avatar_festive:e.target.checked})}/> Gorro navideño</label>
- <button disabled={!loaded||busy} onClick={()=>void save()}>Guardar personalización</button><p role="status">{status}</p></section>
+ <button disabled={!loaded||busy} onClick={()=>void save()}>Guardar personalización</button>{!loaded&&status&&<button onClick={()=>{setStatus('');setAttempt(value=>value+1)}}>Reintentar personalización</button>}<p role="status">{status}</p></section>
 }
 export function AvatarPortrait({settings}:{settings:AvatarSettings}){
  const background={lilac:'#9d63e9',rose:'#f49ac2',night:'#241435'}[settings.avatar_background]
