@@ -16,6 +16,7 @@ import { PushQueueAdmin } from './PushQueueAdmin'
 import { MusicAdmin } from './MusicAdmin'
 import { MusicPlayer } from './MusicPlayer'
 import { PasswordSettings } from './PasswordSettings'
+import { Avatar } from './Avatar'
 import './private.css'
 const StoryIntro=lazy(()=>import('../intro/StoryIntro').then(module=>({default:module.StoryIntro})))
 
@@ -157,6 +158,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  {open&&(!r.proposed_for||proposedByMe)&&<div className="proposal"><label>Proponer otra fecha en Santiago<input type="datetime-local" value={dates[r.id]||''} onChange={e=>setDates({...dates,[r.id]:e.target.value})}/></label><button onClick={()=>void action(r.id,'propose')}>Proponer fecha</button></div>}</article>})}</section>
  <section className="private-panel"><h2>Notificaciones</h2>{notifications.length===0&&<p>Aún no hay novedades.</p>}{notifications.map(n=><div className="notice-row" key={n.id}><span>{labels[n.kind]??n.kind} · {formatSantiago(n.created_at)} {n.read_at?'':'· Nueva'}</span>{!n.read_at&&<button onClick={()=>void perform('mark_notification_read',{p_notification_id:n.id},'Notificación leída.')}>Marcar leída</button>}</div>)}<ReminderSettings client={client}/><PushSettings client={client}/></section>
  <MediaManager client={client} role={role} userId={user.id}/>
+ {role==='recipient'&&<Avatar client={client}/>}
  <PasswordSettings client={client}/>
  {role==='admin'&&<CatalogEditor client={client} coupons={coupons} onSaved={load}/>}
  {role==='admin'&&<PushQueueAdmin client={client}/>}

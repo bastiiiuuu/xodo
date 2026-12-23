@@ -15,6 +15,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  let seen=false,markCalls=0,signCalls=0,pinCalls=0,discovered=false,unlocked=false,secretReads=0,reminders=true,reminderFails=false,newNotice=false
  let progressCalls=0,discoverCalls=0,releaseOldProgress:()=>void=()=>{},oldProgressReleased=false
  let updatedPassword:unknown
+ let avatarSettings={avatar_style:'shark',avatar_background:'lilac',avatar_festive:false}
  const oldProgress=new Promise<void>(resolve=>{releaseOldProgress=resolve})
  const submissions:Record<string,unknown>[]=[]
  let committed=false
@@ -27,6 +28,8 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path==='/auth/v1/user'){if(req.method()==='PUT')updatedPassword=req.postDataJSON().password;return json(user)}
   if(path==='/rest/v1/user_roles')return json([{role:'recipient'}])
   if(path==='/rest/v1/rpc/get_intro_seen')return json(seen)
+  if(path==='/rest/v1/rpc/get_avatar_preferences')return json([avatarSettings])
+  if(path==='/rest/v1/rpc/set_avatar_preferences'){const v=req.postDataJSON();avatarSettings={avatar_style:v.p_style,avatar_background:v.p_background,avatar_festive:v.p_festive};return json(null)}
   if(path==='/rest/v1/rpc/request_coupon'){submissions.push(req.postDataJSON() as Record<string,unknown>);committed=true;if(submissions.length===1)return route.abort('failed');return json({id:'test-request'})}
   if(path==='/rest/v1/rpc/get_audio_settings')return json([{volume:0.5,muted:false}])
   if(path==='/rest/v1/rpc/set_audio_settings')return json(null)
@@ -67,6 +70,12 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  expect(signCalls).toBe(1)
  await page.getByRole('button',{name:'Saltar introducción'}).click()
  await expect(page.getByRole('button',{name:'Ver nuestra historia'})).toBeVisible();expect(markCalls).toBe(1)
+ await page.getByRole('combobox',{name:'Compañero'}).selectOption('cat')
+ await page.getByLabel('Color de fondo').selectOption('rose')
+ await page.getByLabel('Gorro navideño').check()
+ await page.getByRole('button',{name:'Guardar personalización'}).click()
+ await expect(page.getByText('Personalización guardada.')).toBeVisible()
+ expect(avatarSettings).toEqual({avatar_style:'cat',avatar_background:'rose',avatar_festive:true})
  newNotice=true
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
  await expect(page.getByText('Nueva fotografía de una experiencia',{exact:false})).toBeVisible()
