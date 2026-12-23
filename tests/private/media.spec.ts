@@ -70,6 +70,9 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  const previousSigns=signs
  await page.clock.fastForward(51000)
  await expect.poll(()=>signs).toBeGreaterThan(previousSigns)
+ const beforeResume=signs
+ await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+ await expect.poll(()=>signs).toBeGreaterThan(beforeResume)
  await page.getByText('Editar información').click();await page.getByLabel('Descripción',{exact:true}).fill('Nuestro recuerdo')
  await page.getByLabel('Orden',{exact:true}).fill('3');await page.getByRole('button',{name:'Guardar',exact:true}).click()
  await expect(page.getByText('Información guardada.')).toBeVisible()

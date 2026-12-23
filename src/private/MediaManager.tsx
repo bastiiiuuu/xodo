@@ -44,7 +44,13 @@ export function MediaManager({client,role,userId}:{client:SupabaseClient;role:'a
   if(visible.some(x=>x.state==='published'))renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000)
   }catch{if(version===refreshVersion.current){setStatus('No se pudo cargar la biblioteca. Inténtalo nuevamente.');renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000)}}
  },[client])
- useEffect(()=>{let active=true;const version=refreshVersion;queueMicrotask(()=>{if(active)void refresh()});return()=>{active=false;version.current++;window.clearTimeout(renewTimer.current)}},[refresh])
+ useEffect(()=>{
+  let active=true;const version=refreshVersion
+  const onVisible=()=>{if(document.visibilityState==='visible')void refresh()}
+  document.addEventListener('visibilitychange',onVisible)
+  queueMicrotask(()=>{if(active)void refresh()})
+  return()=>{active=false;version.current++;window.clearTimeout(renewTimer.current);document.removeEventListener('visibilitychange',onVisible)}
+ },[refresh])
  async function upload(event:ChangeEvent<HTMLInputElement>){
   const files=Array.from(event.target.files??[]);event.target.value='';if(!files.length)return
   if(section==='album'&&!coupon){setStatus('Selecciona una experiencia completada.');return}
