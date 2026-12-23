@@ -15,6 +15,7 @@ import { PushSettings } from './PushSettings'
 import { PushQueueAdmin } from './PushQueueAdmin'
 import { MusicAdmin } from './MusicAdmin'
 import { MusicPlayer } from './MusicPlayer'
+import { PasswordSettings } from './PasswordSettings'
 import './private.css'
 const StoryIntro=lazy(()=>import('../intro/StoryIntro').then(module=>({default:module.StoryIntro})))
 
@@ -32,7 +33,6 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  const [error,setError]=useState('')
  const [email,setEmail]=useState('')
  const [password,setPassword]=useState('')
- const [register,setRegister]=useState(false)
  const [coupons,setCoupons]=useState<Coupon[]>([])
  const [requests,setRequests]=useState<Request[]>([])
  const [notifications,setNotifications]=useState<Notification[]>([])
@@ -94,17 +94,6 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
    setPassword('');if(failure){setError('No pudimos iniciar sesión. Revisa tus datos e inténtalo de nuevo.');setBusy(false)}
   }catch{setPassword('');setError('No pudimos iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.');setBusy(false)}
  }
- async function signUp(event:FormEvent){
-  event.preventDefault();if(!client||!invitationToken)return
-  setBusy(true);setError('');setMessage('')
-  try{
-   const {data,error:failure}=await client.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:new URL(import.meta.env.BASE_URL,window.location.origin).href}})
-   setPassword('')
-   if(failure){setError('No pudimos crear la cuenta. Revisa tus datos e inténtalo de nuevo.');return}
-   if(!data.session){setMessage('Revisa tu correo y confirma la cuenta. Después vuelve a abrir el enlace privado para vincularla.');setRegister(false)}
-  }catch{setPassword('');setError('No pudimos crear la cuenta. Inténtalo nuevamente.')}
-  finally{setBusy(false)}
- }
  async function signOut(){if(client)await client.auth.signOut();setUser(null);setRole(null);setPinUnlockedFor(null);setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setSecret('');onClose()}
  async function perform(name:string,args:Record<string,unknown>,success:string){
   if(!client||operationInFlight.current)return false
@@ -135,7 +124,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  <p className="eyebrow">ACCESO PRIVADO · VERSIÓN EN PRUEBAS</p>{role!=='recipient'&&<h1>{role==='admin'?'Panel de administración':'Nuestros momentos'}<span className="pink">.</span></h1>}
  <p className="private-disclaimer">Esta versión aún está en desarrollo: no subas fotografías ni información privada hasta terminar la configuración y revisión de seguridad.</p>
  {error&&<p className="private-alert" role="alert">{error}</p>}{message&&<p className="private-message" role="status">{message}</p>}
- {!user&&!busy&&<form className="private-panel login-form" onSubmit={e=>void (register?signUp(e):signIn(e))}><h2>{register?'Crear cuenta':'Iniciar sesión'}</h2><label>Correo electrónico<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Contraseña<input type="password" autoComplete={register?'new-password':'current-password'} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" type="submit">{register?'Crear cuenta':'Entrar'}</button>{invitationToken?<><p>{register?'Necesitarás confirmar tu correo antes de vincular la invitación.':'Puedes entrar con una cuenta existente o crear una nueva.'}</p><button className="secondary" type="button" onClick={()=>{setRegister(!register);setPassword('');setError('');setMessage('')}}>{register?'Ya tengo cuenta':'Crear una cuenta'}</button></>:<p>La cuenta debe estar creada y autorizada previamente en Supabase.</p>}</form>}
+ {!user&&!busy&&<form className="private-panel login-form" onSubmit={e=>void signIn(e)}><h2>Iniciar sesión</h2><label>Correo electrónico<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Contraseña<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" type="submit">Entrar</button><p>La cuenta debe estar creada y autorizada previamente en Supabase.</p></form>}
  {busy&&<p role="status">Un momento…</p>}
  {user&&!role&&!busy&&<button className="secondary" onClick={()=>void signOut()}>Cerrar sesión</button>}
  {user&&!role&&!busy&&invitationToken&&<InvitationClaim client={client} token={invitationToken} onAccepted={()=>{setError('');setRole('recipient');onInvitationConsumed()}}/>}
@@ -150,6 +139,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  {open&&(!r.proposed_for||proposedByMe)&&<div className="proposal"><label>Proponer otra fecha en Santiago<input type="datetime-local" value={dates[r.id]||''} onChange={e=>setDates({...dates,[r.id]:e.target.value})}/></label><button onClick={()=>void action(r.id,'propose')}>Proponer fecha</button></div>}</article>})}</section>
  <section className="private-panel"><h2>Notificaciones</h2>{notifications.length===0&&<p>Aún no hay novedades.</p>}{notifications.map(n=><div className="notice-row" key={n.id}><span>{labels[n.kind]??n.kind} · {formatSantiago(n.created_at)} {n.read_at?'':'· Nueva'}</span>{!n.read_at&&<button onClick={()=>void perform('mark_notification_read',{p_notification_id:n.id},'Notificación leída.')}>Marcar leída</button>}</div>)}<ReminderSettings client={client}/><PushSettings client={client}/></section>
  <MediaManager client={client} role={role} userId={user.id}/>
+ <PasswordSettings client={client}/>
  {role==='admin'&&<CatalogEditor client={client} coupons={coupons} onSaved={load}/>}
  {role==='admin'&&<PushQueueAdmin client={client}/>}
  {role==='admin'&&<MusicAdmin client={client} onChanged={()=>setMusicVersion(value=>value+1)}/>}

@@ -14,6 +14,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  const token=`${enc({alg:'none'})}.${enc({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
  let seen=false,markCalls=0,signCalls=0,pinCalls=0,discovered=false,unlocked=false,secretReads=0,reminders=true,reminderFails=false
  let progressCalls=0,discoverCalls=0,releaseOldProgress:()=>void=()=>{},oldProgressReleased=false
+ let updatedPassword:unknown
  const oldProgress=new Promise<void>(resolve=>{releaseOldProgress=resolve})
  const submissions:Record<string,unknown>[]=[]
  let committed=false
@@ -23,7 +24,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   const req=route.request(),path=new URL(req.url()).pathname
   const json=(v:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(v)})
   if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake',user})
-  if(path==='/auth/v1/user')return json(user)
+  if(path==='/auth/v1/user'){if(req.method()==='PUT')updatedPassword=req.postDataJSON().password;return json(user)}
   if(path==='/rest/v1/user_roles')return json([{role:'recipient'}])
   if(path==='/rest/v1/rpc/get_intro_seen')return json(seen)
   if(path==='/rest/v1/rpc/request_coupon'){submissions.push(req.postDataJSON() as Record<string,unknown>);committed=true;if(submissions.length===1)return route.abort('failed');return json({id:'test-request'})}
@@ -104,6 +105,12 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.getByRole('button',{name:'Enviar solicitud'}).click()
  await expect(page.getByText('Solicitud enviada.')).toBeVisible()
  expect(submissions).toHaveLength(2);expect(submissions[1]).toEqual(submissions[0])
+ await page.getByLabel('Nueva contraseña',{exact:true}).fill('prueba-nueva-123')
+ await page.getByLabel('Repetir contraseña').fill('prueba-nueva-123')
+ await page.getByRole('button',{name:'Guardar contraseña'}).click()
+ await expect(page.getByText('Contraseña actualizada.')).toBeVisible()
+ expect(updatedPassword).toBe('prueba-nueva-123')
+ await expect(page.getByLabel('Nueva contraseña',{exact:true})).toHaveValue('')
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
  await page.screenshot({path:'test-results/recipient-home.png'})
  await expect(page.getByRole('alert')).toContainText('No se pudo guardar')

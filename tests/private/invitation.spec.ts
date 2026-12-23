@@ -1,23 +1,4 @@
 import {test,expect} from '@playwright/test'
-test('una invitada puede registrar una cuenta y recibe instrucciones para confirmarla',async({page})=>{
- let registration:unknown
- await page.route('https://xodo-test.invalid/**',async route=>{
-  const path=new URL(route.request().url()).pathname
-  if(path==='/auth/v1/signup'){
-   registration=route.request().postDataJSON()
-   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({id:'00000000-0000-4000-8000-000000000002',email:'test@example.invalid',identities:[]})})
-  }
-  return route.fulfill({status:404,contentType:'application/json',body:'{}'})
- })
- await page.goto(`/#invite=${'a'.repeat(64)}`)
- await page.getByRole('button',{name:'Crear una cuenta'}).click()
- await page.getByLabel('Correo electrónico').fill('test@example.invalid')
- await page.getByLabel('Contraseña').fill('password-de-prueba')
- await page.getByRole('button',{name:'Crear cuenta',exact:true}).click()
- await expect(page.getByRole('status')).toContainText('vuelve a abrir el enlace privado')
- expect(registration).toMatchObject({email:'test@example.invalid',password:'password-de-prueba'})
- await expect(page.getByLabel('Contraseña')).toHaveValue('')
-})
 test('invitación se canjea tras autenticar y desaparece de la barra',async({page})=>{
  const invitation='a'.repeat(64),user={id:'00000000-0000-4000-8000-000000000002',aud:'authenticated',role:'authenticated',email:'test@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
