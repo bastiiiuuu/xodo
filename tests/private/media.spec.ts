@@ -51,7 +51,7 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
   if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake',user})
   if(path==='/auth/v1/user')return json(user)
   if(path==='/rest/v1/user_roles')return json([{role:'admin'}])
-  if(path==='/rest/v1/media_assets')return json([asset])
+  if(path==='/rest/v1/media_assets')return json([asset,{...asset,id:'00000000-0000-4000-8000-000000000012',object_path:`${user.id}/album`,section:'album',coupon_id:1,state:'published',caption:'Álbum de prueba'}])
   if(['/rest/v1/coupons','/rest/v1/coupon_requests','/rest/v1/notifications','/rest/v1/coupon_completions'].includes(path))return json([])
   if(path==='/rest/v1/rpc/publish_media'){publicationAttempts++;if(publicationAttempts===1)return route.abort('failed');asset={...asset,state:'published'};return json(null)}
   if(path==='/rest/v1/rpc/edit_media'){edit=request.postDataJSON() as Record<string,unknown>;asset={...asset,caption:String(edit.p_caption),position:Number(edit.p_position),revision:2};return json(asset)}
@@ -60,6 +60,10 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  })
  await page.goto('/');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await page.getByLabel('Ver recuerdos').selectOption('1')
+ await expect(page.getByText('Álbum de prueba',{exact:false})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Reintentar publicación'})).toHaveCount(0)
+ await page.getByLabel('Ver recuerdos').selectOption('all')
  await page.getByLabel('Seleccionar imágenes').setInputFiles({name:'foto.heic',mimeType:'image/heic',buffer:Buffer.from('archivo no decodificable')})
  await expect(page.getByText('El dispositivo no pudo abrir esta imagen.',{exact:false})).toBeVisible()
  await page.getByRole('button',{name:'Reintentar publicación'}).click()
@@ -73,8 +77,9 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  const beforeResume=signs
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
  await expect.poll(()=>signs).toBeGreaterThan(beforeResume)
- await page.getByText('Editar información').click();await page.getByLabel('Descripción',{exact:true}).fill('Nuestro recuerdo')
- await page.getByLabel('Orden',{exact:true}).fill('3');await page.getByRole('button',{name:'Guardar',exact:true}).click()
+ const introCard=page.locator('.media-grid article').filter({hasText:'intro'})
+ await introCard.getByText('Editar información').click();await introCard.getByLabel('Descripción',{exact:true}).fill('Nuestro recuerdo')
+ await introCard.getByLabel('Orden',{exact:true}).fill('3');await introCard.getByRole('button',{name:'Guardar',exact:true}).click()
  await expect(page.getByText('Información guardada.')).toBeVisible()
  expect(edit).toMatchObject({p_asset_id:asset.id,p_expected_revision:1,p_caption:'Nuestro recuerdo',p_position:3})
  const preview=page.getByRole('button',{name:'Ampliar Nuestro recuerdo'})
