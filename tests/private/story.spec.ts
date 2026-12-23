@@ -39,7 +39,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path==='/rest/v1/rpc/verify_recipient_pin'){pinCalls++;return json(pinCalls===1?'invalid':'ok')}
   if(path==='/rest/v1/rpc/get_experience_progress')return json(2)
   if(path==='/rest/v1/rpc/get_coupon_states')return json([{coupon_id:1,state:'confirmed',already_completed:false},{coupon_id:2,state:'rescheduled',already_completed:false},{coupon_id:3,state:committed?'requested':'available',already_completed:false}])
-  if(path==='/rest/v1/rpc/mark_intro_seen'){markCalls++;if(markCalls===1)return json({message:'unavailable'},503);seen=true;return json(null)}
+  if(path==='/rest/v1/rpc/mark_intro_seen'){markCalls++;if(markCalls===1)return route.abort('failed');seen=true;return json(null)}
   if(path==='/rest/v1/media_assets')return json(new URL(req.url()).searchParams.has('section')?[photo,{...photo,id:'photo-duplicate',object_path:'user/photo-duplicate'}]:[])
   if(path.startsWith('/storage/v1/object/sign/xodo-audio/')&&req.method()==='POST')return json({signedURL:'/object/sign/xodo-audio/test?token=test'})
   if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST'){signCalls++;return json({signedURL:'/object/sign/xodo-private/story?token=test'})}

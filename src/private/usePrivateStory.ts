@@ -22,12 +22,14 @@ export function usePrivateStory(client:SupabaseClient|null,userId:string|undefin
   const current=++revision.current
   const run=async()=>{
    setState({...initial,owner:userId})
-   const {data,error}=await client.rpc('get_intro_seen')
-   if(current!==epoch.current)return
-   if(error){setState({owner:userId,phase:'ready',photos:[],error:'No se pudo comprobar la historia. Puedes abrirla manualmente.'});return}
-   if(data===true){setState({owner:userId,phase:'ready',photos:[],error:''});return}
-   try{const photos=await loadPhotos();if(current===epoch.current){setState({owner:userId,phase:'open',photos,error:''});window.scrollTo({top:0})}}
-   catch{if(current===epoch.current)setState({owner:userId,phase:'ready',photos:[],error:'No se pudo preparar la historia. Inténtalo de nuevo.'})}
+   try{
+    const {data,error}=await client.rpc('get_intro_seen')
+    if(current!==epoch.current)return
+    if(error)throw error
+    if(data===true){setState({owner:userId,phase:'ready',photos:[],error:''});return}
+    const photos=await loadPhotos()
+    if(current===epoch.current){setState({owner:userId,phase:'open',photos,error:''});window.scrollTo({top:0})}
+   }catch{if(current===epoch.current)setState({owner:userId,phase:'ready',photos:[],error:'No se pudo preparar la historia. Puedes abrirla manualmente.'})}
   }
   queueMicrotask(()=>{if(current===epoch.current)void run()})
   return()=>{revision.current++}
@@ -41,8 +43,10 @@ export function usePrivateStory(client:SupabaseClient|null,userId:string|undefin
  const finish=useCallback(async()=>{
   if(!client||!userId||role!=='recipient')return
   const current=epoch.current
-  const {error}=await client.rpc('mark_intro_seen')
-  if(current===epoch.current){setState({owner:userId,phase:'ready',photos:[],error:error?'No se pudo guardar que viste la historia.':''});window.scrollTo({top:0})}
+  try{
+   const {error}=await client.rpc('mark_intro_seen')
+   if(current===epoch.current){setState({owner:userId,phase:'ready',photos:[],error:error?'No se pudo guardar que viste la historia.':''});window.scrollTo({top:0})}
+  }catch{if(current===epoch.current){setState({owner:userId,phase:'ready',photos:[],error:'No se pudo guardar que viste la historia.'});window.scrollTo({top:0})}}
  },[client,userId,role])
  return {state,open,finish}
 }
