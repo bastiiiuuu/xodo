@@ -19,7 +19,7 @@ Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflo
 ## Antes de usarlo con datos reales
 
 1. Comprobar Auth, roles, RLS, Storage privado y la función de envío con cuentas y datos de prueba. Las migraciones y el catálogo ya están en Supabase, pero estas verificaciones integrales no se han hecho todavía.
-2. Revisar la seguridad de cargas y contenido multimedia, y probar el flujo completo con cuentas de prueba. El MIME y el tamaño declarados no verifican por sí solos el contenido de un archivo; HEIC no está implementado.
+2. Revisar la seguridad de cargas y contenido multimedia, y probar el flujo completo con cuentas de prueba. El MIME y el tamaño declarados no verifican por sí solos el contenido de un archivo; HEIC depende del dispositivo y no se ha probado en iPhone.
 3. Configurar personalmente una cuenta administrativa, el PIN, la invitación y el contenido secreto. El PIN es una interacción adicional: la privacidad depende de la cuenta y de RLS. El enlace de invitación es una credencial de un solo uso que debe compartirse por un canal privado.
 4. Probar las solicitudes, fotografías, audio y notificaciones en iPhone y Android reales, y revisar accesibilidad. Para push faltan claves de servidor, programación y pruebas con los proveedores.
 5. Solo después de esas verificaciones, configurar el despliegue y comprobar la URL final. Consulta [DEPLOYMENT.md](DEPLOYMENT.md). Nunca pongas claves privilegiadas o fotos privadas en GitHub.

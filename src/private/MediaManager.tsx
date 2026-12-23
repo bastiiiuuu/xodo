@@ -3,15 +3,18 @@ import type {SupabaseClient} from '@supabase/supabase-js'
 
 type Asset={id:string;owner_id:string;object_path:string;section:string;coupon_id:number|null;state:string;caption:string;position:number;revision:number}
 type Completion={coupon_id:number}
-const allowed=['image/jpeg','image/png','image/webp']
+const allowed=['image/jpeg','image/png','image/webp','image/heic','image/heif']
 const maxInput=20*1024*1024
 const maxOutput=6*1024*1024
+class ImagePreparationError extends Error {}
 async function prepareImage(file:File):Promise<Blob>{
- if(!allowed.includes(file.type))throw new Error('Usa imágenes JPEG, PNG o WebP. HEIC todavía no está disponible.')
- if(file.size>maxInput)throw new Error('La imagen original supera 20 MB.')
- const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'})
+ if(!allowed.includes(file.type)&&!(file.type===''&&/\.(heic|heif)$/i.test(file.name)))throw new ImagePreparationError('Usa imágenes JPEG, PNG, WebP, HEIC o HEIF.')
+ if(file.size>maxInput)throw new ImagePreparationError('La imagen original supera 20 MB.')
+ let bitmap:ImageBitmap
+ try{bitmap=await createImageBitmap(file,{imageOrientation:'from-image'})}
+ catch{throw new ImagePreparationError('El dispositivo no pudo abrir esta imagen. Prueba a convertirla a JPEG o PNG.')}
  try{
-  if(bitmap.width*bitmap.height>60_000_000)throw new Error('La imagen tiene demasiados píxeles.')
+  if(bitmap.width*bitmap.height>60_000_000)throw new ImagePreparationError('La imagen tiene demasiados píxeles.')
   const scale=Math.min(1,2000/Math.max(bitmap.width,bitmap.height))
   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('No se pudo procesar la imagen.')
@@ -56,7 +59,7 @@ export function MediaManager({client,role,userId}:{client:SupabaseClient;role:'a
     const published=await client.rpc('publish_media',{p_asset_id:asset.id})
     if(published.error)throw new Error('La imagen quedó pendiente; aún no está publicada.')
     successes++
-   }catch{errors.push('No se pudo procesar o publicar una imagen. Revisa las cargas pendientes.')}
+  }catch(error){errors.push(error instanceof ImagePreparationError?error.message:'No se pudo procesar o publicar una imagen. Revisa las cargas pendientes.')}
   }
   setStatus(`${successes} imagen(es) publicada(s).${errors.length?' '+errors.join(' '):''}`);setBusy(false);await refresh()
  }
@@ -90,10 +93,10 @@ export function MediaManager({client,role,userId}:{client:SupabaseClient;role:'a
    setStatus('Información guardada.');await refresh()
   }catch{setStatus('No se pudo confirmar el cambio. Actualiza la biblioteca antes de reintentar.')}finally{setBusy(false)}
  }
- return <section id="recuerdos" className="private-panel"><h2>Fotografías privadas</h2><p>Las imágenes se convierten en el dispositivo a JPEG de hasta 2000 píxeles. Formatos admitidos: JPEG, PNG y WebP; HEIC aún no está verificado.</p>
+ return <section id="recuerdos" className="private-panel"><h2>Fotografías privadas</h2><p>Las imágenes se convierten en el dispositivo a JPEG de hasta 2000 píxeles. HEIC y HEIF dependen de la compatibilidad del dispositivo.</p>
  <label>Sección<select value={section} onChange={e=>setSection(e.target.value)}>{role==='admin'&&<><option value="intro">Introducción</option><option value="home">Inicio</option><option value="access">Acceso</option></>}<option value="album">Álbum de una experiencia</option></select></label>
  {section==='album'&&<label>Experiencia completada<select value={coupon} onChange={e=>setCoupon(e.target.value)}><option value="">Selecciona una experiencia</option>{completed.map(c=><option value={c.coupon_id} key={c.coupon_id}>Momento {String(c.coupon_id).padStart(3,'0')}</option>)}</select></label>}
- <label>Seleccionar imágenes<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={e=>void upload(e)}/></label><p role="status">{status}</p><button onClick={()=>void refresh()} disabled={busy}>Actualizar biblioteca</button>
+ <label>Seleccionar imágenes<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple disabled={busy} onChange={e=>void upload(e)}/></label><p role="status">{status}</p><button onClick={()=>void refresh()} disabled={busy}>Actualizar biblioteca</button>
  <div className="media-grid">{assets.map(asset=>{const canManage=role==='admin'||asset.owner_id===userId;return <article key={asset.id}>{urls[asset.id]?<button className="media-preview" aria-label={`Ampliar ${asset.caption||'fotografía'}`} onClick={()=>setViewing(asset)}><img src={urls[asset.id]} alt="" loading="lazy"/></button>:<div className="media-pending">{asset.state==='pending'?'Pendiente':'Vista previa no disponible'}</div>}<p>{asset.caption||asset.section}{asset.coupon_id?` · momento ${asset.coupon_id}`:''}</p>{asset.state==='published'&&<button disabled={busy} onClick={()=>void download(asset)}>Descargar</button>}{asset.state==='pending'&&asset.owner_id===userId&&<button disabled={busy} onClick={()=>void retry(asset)}>Reintentar publicación</button>}{canManage&&<button disabled={busy} onClick={()=>void remove(asset)}>{asset.state==='pending'?'Descartar':'Eliminar'}</button>}{canManage&&asset.state==='published'&&<MediaEdit key={`${asset.id}:${asset.revision}`} asset={asset} busy={busy} onSave={(caption,position)=>void edit(asset,caption,position)}/>}</article>})}</div>
  {viewing&&urls[viewing.id]&&<MediaViewer src={urls[viewing.id]} caption={viewing.caption} onClose={()=>setViewing(null)}/>}</section>
 }

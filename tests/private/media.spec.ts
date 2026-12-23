@@ -20,6 +20,8 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  })
  await page.goto('/');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await page.getByLabel('Seleccionar imágenes').setInputFiles({name:'foto.heic',mimeType:'image/heic',buffer:Buffer.from('archivo no decodificable')})
+ await expect(page.getByText('El dispositivo no pudo abrir esta imagen.',{exact:false})).toBeVisible()
  await page.getByRole('button',{name:'Reintentar publicación'}).click()
  await expect(page.getByText('No se pudo publicar.',{exact:false})).toBeVisible()
  await expect(page.getByRole('button',{name:'Reintentar publicación'})).toBeEnabled()
