@@ -223,3 +223,8 @@ Recuperación tras recargar: si falla la consulta de datos se descartan los esta
 Conexiones comprobadas: la búsqueda de repositorios accesibles en GitHub no devolvió un repositorio llamado Xodó; no se encontró CLI local de Supabase, Docker ni psql. No se realizaron cambios remotos. Se reescribió HANDOFF.md para eliminar información contradictoria y reflejar el estado actual.
 
 Silencio guardado: el elemento de audio aplica la preferencia al montarse incluso si la URL de la pista llega después de los ajustes. Chromium verificó la carga diferida y el cambio de silencio con respuestas simuladas; pasaron las dos pruebas de música, build y lint. Sigue pendiente verificar reproducción y preferencias con Storage real y dispositivos físicos.
+
+## Supabase remoto — preparación inicial
+- Se aplicaron las 15 migraciones y el seed al proyecto Xodó autorizado. La consulta posterior confirmó 30 cupones, dos buckets privados, ninguna tabla pública sin RLS y ningún usuario Auth.
+- El asesor de seguridad señala una función preexistente de Supabase accesible al rol anónimo y funciones SECURITY DEFINER accesibles a usuarios autenticados. Estas últimas incluyen RPC previstas para el cliente, pero requieren una revisión de autorización individual y pruebas reales; no se considera aprobado el acceso privado por este resultado.
+- La función push no está desplegada; siguen pendientes cuentas, pruebas de Auth, RLS y Storage, seguridad de archivos, dispositivos y despliegue. GitHub Pages rechazó habilitar el repositorio privado con el plan actual.
