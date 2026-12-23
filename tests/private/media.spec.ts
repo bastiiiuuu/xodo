@@ -1,10 +1,19 @@
 import {test,expect} from '@playwright/test'
 test('la conversión descarta metadatos del archivo antes de subirlo',async({page})=>{
+ await page.addInitScript(()=>{
+  const original=window.fetch.bind(window)
+  window.fetch=async (input,init)=>{
+   if(init?.body instanceof FormData){
+    const blob=Array.from(init.body.values()).find(value=>value instanceof Blob)
+    if(blob instanceof Blob)(window as unknown as {testUpload:number[]}).testUpload=Array.from(new Uint8Array(await blob.arrayBuffer()))
+   }
+   return original(input,init)
+  }
+ })
  const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'admin@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const encode=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
  const token=`${encode({alg:'none'})}.${encode({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
  const asset={id:'00000000-0000-4000-8000-000000000011',owner_id:user.id,object_path:`${user.id}/photo`,section:'intro',state:'pending'}
- let uploaded:Buffer|null=null
  await page.route('https://xodo-test.invalid/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname
   const json=(body:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)})
@@ -13,7 +22,7 @@ test('la conversión descarta metadatos del archivo antes de subirlo',async({pag
   if(path==='/rest/v1/user_roles')return json([{role:'admin'}])
   if(path==='/rest/v1/rpc/reserve_media')return json(asset)
   if(path==='/rest/v1/rpc/publish_media')return json(null)
-  if(path.startsWith('/storage/v1/object/xodo-private/')){uploaded=request.postDataBuffer();return json({Key:asset.object_path})}
+  if(path.startsWith('/storage/v1/object/xodo-private/'))return json({Key:asset.object_path})
   if(['/rest/v1/media_assets','/rest/v1/coupons','/rest/v1/coupon_requests','/rest/v1/notifications','/rest/v1/coupon_completions'].includes(path))return json([])
   return json({message:'unused'},404)
  })
@@ -25,9 +34,9 @@ test('la conversión descarta metadatos del archivo antes de subirlo',async({pag
  const source=Buffer.concat([jpeg.subarray(0,2),app1,marker,jpeg.subarray(2)])
  await page.getByLabel('Seleccionar imágenes').setInputFiles({name:'prueba.jpg',mimeType:'image/jpeg',buffer:source})
  await expect(page.getByText('1 imagen(es) publicada(s).')).toBeVisible()
- expect(uploaded).not.toBeNull()
- expect((uploaded as unknown as Buffer).includes(marker)).toBe(false)
- expect((uploaded as unknown as Buffer).includes(Buffer.from([255,216]))).toBe(true)
+ const uploaded=Buffer.from(await page.evaluate(()=>(window as unknown as {testUpload:number[]}).testUpload))
+ expect(uploaded.includes(marker)).toBe(false)
+ expect(uploaded.subarray(0,2)).toEqual(Buffer.from([255,216]))
 })
 test('recupera una carga pendiente y edita sus datos con Storage simulado',async({page})=>{
  const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'admin@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
