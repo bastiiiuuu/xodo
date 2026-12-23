@@ -17,6 +17,7 @@ import { MusicAdmin } from './MusicAdmin'
 import { MusicPlayer } from './MusicPlayer'
 import { PasswordSettings } from './PasswordSettings'
 import { Avatar } from './Avatar'
+import { avatarDefaults } from './avatarDefaults'
 import './private.css'
 const StoryIntro=lazy(()=>import('../intro/StoryIntro').then(module=>({default:module.StoryIntro})))
 
@@ -46,6 +47,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  const [secret,setSecret]=useState('')
  const [message,setMessage]=useState('')
  const [musicVersion,setMusicVersion]=useState(0)
+ const [avatar,setAvatar]=useState(avatarDefaults)
  const authRevision=useRef(0)
  const notificationRevision=useRef(0)
  const operationInFlight=useRef(false)
@@ -78,7 +80,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
    const {data,error:authError}=await client.auth.getUser()
    if(!active||revision!==authRevision.current)return
    const nextUser=authError?null:data.user
-   if(currentUser.current!==nextUser?.id){setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setSelected('');setPinUnlockedFor(null);setRole(null);currentUser.current=nextUser?.id??null}
+   if(currentUser.current!==nextUser?.id){setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setSelected('');setPinUnlockedFor(null);setRole(null);setAvatar(avatarDefaults);currentUser.current=nextUser?.id??null}
    if(!nextUser){setUser(null);setRole(null);setBusy(false);return}
    const {data:membership,error:roleError}=await client.from('user_roles').select('role').eq('user_id',nextUser.id).maybeSingle()
    if(!active||revision!==authRevision.current)return
@@ -148,7 +150,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  {user&&!role&&!busy&&<button className="secondary" onClick={()=>void signOut()}>Cerrar sesión</button>}
  {user&&!role&&!busy&&invitationToken&&<InvitationClaim client={client} token={invitationToken} onAccepted={()=>{setError('');setRole('recipient');onInvitationConsumed()}}/>}
  {user&&role&&<><div className="private-toolbar"><span>{role==='admin'?'Administrador':'Destinataria'}</span><button className="secondary" onClick={()=>void load()}>Actualizar</button></div>
- {role==='recipient'&&<RecipientOverview client={client} count={progress} coupons={coupons} requests={requests}/>}
+ {role==='recipient'&&<RecipientOverview client={client} count={progress} coupons={coupons} requests={requests} avatar={avatar}/>}
  {role==='recipient'&&<RecipientCatalog coupons={coupons} states={states} onChoose={coupon=>{if(selected!==String(coupon.id))setIdempotencyKey(crypto.randomUUID());setSelected(String(coupon.id));window.setTimeout(()=>{document.getElementById('solicitar')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});document.getElementById('fecha-solicitud')?.focus({preventScroll:true})},0)}}/>}
  {role==='recipient'&&<section className="private-panel"><h2>Nuestra historia</h2><p>Vuelve a recorrer nuestros recuerdos cuando quieras.</p><button disabled={story.state.owner!==user.id||story.state.phase==='checking'||story.state.phase==='opening'} onClick={()=>void story.open()}>Ver nuestra historia</button>{story.state.owner===user.id&&story.state.error&&<p role="alert">{story.state.error}</p>}</section>}
  {role==='recipient'&&<form id="solicitar" className="private-panel" onSubmit={e=>void submitRequest(e)}><h2>Solicitar un momento</h2><label>Experiencia<select value={selected} onChange={e=>{setSelected(e.target.value);setIdempotencyKey(crypto.randomUUID())}}><option value="">Selecciona una experiencia</option>{coupons.map(c=><option key={c.id} value={c.id} disabled={states.find(s=>s.coupon_id===c.id)?.state!=='available'}>{String(c.id).padStart(3,'0')} · {c.name}</option>)}</select></label><label>Fecha y hora en Santiago<input id="fecha-solicitud" type="datetime-local" required value={localDate} onChange={e=>{setLocalDate(e.target.value);setIdempotencyKey(crypto.randomUUID())}}/></label><p>La disponibilidad y anticipación se validan en el servidor.</p><button className="primary" disabled={busy||states.find(s=>s.coupon_id===Number(selected))?.state!=='available'}>Enviar solicitud</button></form>}
@@ -158,7 +160,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  {open&&(!r.proposed_for||proposedByMe)&&<div className="proposal"><label>Proponer otra fecha en Santiago<input type="datetime-local" value={dates[r.id]||''} onChange={e=>setDates({...dates,[r.id]:e.target.value})}/></label><button onClick={()=>void action(r.id,'propose')}>Proponer fecha</button></div>}</article>})}</section>
  <section className="private-panel"><h2>Notificaciones</h2>{notifications.length===0&&<p>Aún no hay novedades.</p>}{notifications.map(n=><div className="notice-row" key={n.id}><span>{labels[n.kind]??n.kind} · {formatSantiago(n.created_at)} {n.read_at?'':'· Nueva'}</span>{!n.read_at&&<button onClick={()=>void perform('mark_notification_read',{p_notification_id:n.id},'Notificación leída.')}>Marcar leída</button>}</div>)}<ReminderSettings client={client}/><PushSettings client={client}/></section>
  <MediaManager client={client} role={role} userId={user.id}/>
- {role==='recipient'&&<Avatar client={client}/>}
+ {role==='recipient'&&<Avatar client={client} onSaved={setAvatar}/>}
  <PasswordSettings client={client}/>
  {role==='admin'&&<CatalogEditor client={client} coupons={coupons} onSaved={load}/>}
  {role==='admin'&&<PushQueueAdmin client={client}/>}

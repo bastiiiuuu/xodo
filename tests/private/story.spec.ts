@@ -76,6 +76,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.getByRole('button',{name:'Guardar personalización'}).click()
  await expect(page.getByText('Personalización guardada.')).toBeVisible()
  expect(avatarSettings).toEqual({avatar_style:'cat',avatar_background:'rose',avatar_festive:true})
+ await expect(page.getByRole('region',{name:'Inicio de Damari'}).getByRole('img',{name:'Compañero gatito'})).toBeVisible()
  newNotice=true
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
  await expect(page.getByText('Nueva fotografía de una experiencia',{exact:false})).toBeVisible()
