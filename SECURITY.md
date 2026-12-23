@@ -10,6 +10,6 @@ La invitación es un enlace de un solo uso que debe compartirse por un canal pri
 
 El asesor de Supabase identificó una función de plataforma ejecutable por usuarios anónimos y varias funciones SECURITY DEFINER ejecutables por usuarios autenticados. Las RPC previstas para el cliente comprueban permisos, pero se necesita revisar cada aviso y sus efectos en el proyecto real.
 
-Web Push permanece experimental: su función de envío no está desplegada ni programada, y no se han probado proveedores o dispositivos reales. Las suscripciones, claves y enlaces de acceso no deben registrarse. Una entrega aceptada por el proveedor puede repetirse si falla la confirmación posterior.
+Web Push permanece experimental: su función de envío está desplegada, pero no tiene claves VAPID ni programación, y no se han probado proveedores o dispositivos reales. Una prueba GET confirmó que rechaza accesos sin credencial y reconoce la autenticación de servicio sin enviar avisos. Las suscripciones, claves y enlaces de acceso no deben registrarse. Una entrega aceptada por el proveedor puede repetirse si falla la confirmación posterior.
 
 El repositorio y GitHub Pages son públicos por elección del usuario. Nunca incluyas contraseñas, claves privilegiadas, enlaces de invitación, fotografías personales ni contenido secreto en el repositorio o en el artefacto de Pages. La clave publicable de Supabase no es una clave de servicio y no sustituye a RLS.

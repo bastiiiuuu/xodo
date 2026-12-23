@@ -14,7 +14,7 @@ Para comprobar el proyecto ejecuta `npm run build`, `npm run lint`, `npm run tes
 
 La beta privada incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. Está habilitada en el despliegue actual y desactivada por defecto en nuevas ejecuciones del workflow. Las 16 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó. Algunas pruebas con cuentas temporales y Storage real pasaron; faltan más pruebas integrales.
 
-Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La cola y el emisor de Web Push están preparados de forma experimental, pero no están configurados ni han enviado notificaciones reales. No se incluyen fotografías personales ni música comercial.
+Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La función de Web Push está desplegada para pruebas de autenticación, pero no tiene claves VAPID ni programación y no ha enviado notificaciones reales. No se incluyen fotografías personales ni música comercial.
 
 ## Antes de usarlo con datos reales
 
@@ -30,4 +30,4 @@ La interfaz experimental contiene controles para subir imágenes y audio desde e
 
 En un iPhone compatible, abre la vista previa HTTPS en Safari y usa Compartir → Añadir a pantalla de inicio. La instalación física y Web Push en iPhone aún no se han probado. Genera el QR de entrega solo después de confirmar la URL definitiva y completar la aplicación privada; por ahora no existe uno.
 
-Consulta [SECURITY.md](SECURITY.md) para los límites de seguridad y [TASKS.md](TASKS.md) para los trabajos pendientes. La función push no está desplegada ni programada; los recordatorios internos tampoco están activados en el proyecto remoto.
+Consulta [SECURITY.md](SECURITY.md) para los límites de seguridad y [TASKS.md](TASKS.md) para los trabajos pendientes. La función push no está configurada ni programada; los recordatorios internos tampoco están activados en el proyecto remoto.

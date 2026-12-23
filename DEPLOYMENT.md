@@ -17,9 +17,9 @@ La migración `202612230012_internal_reminders.sql` crea la cola y el procesador
 
 Antes de activarlo, comprueba límites y configuración del proyecto y programa una cita de prueba. Comprueba los resultados y fallos en Supabase Cron. La documentación de Supabase indica que `cron.job_run_details` crece y no se limpia automáticamente; define una política de retención adecuada sin borrar otros trabajos. Consulta https://supabase.com/docs/guides/cron/quickstart. No se ha activado ni probado esta tarea en el proyecto real.
 
-## Emisor push (no desplegado)
+## Emisor push (desplegado, no configurado)
 
-La función `push-dispatch` requiere las variables de servidor `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`. La clave privada nunca debe aparecer en Git, variables `VITE_` ni la aplicación cliente. `supabase/config.toml` desactiva la verificación JWT de plataforma para esta función porque el propio wrapper exige una clave secreta de servicio en `apikey`; esto debe verificarse con el entorno real antes de desplegar. No se ha creado ni programado la invocación externa.
+La función `push-dispatch` requiere las variables de servidor `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`; aún no están configuradas. La clave privada nunca debe aparecer en Git, variables `VITE_` ni la aplicación cliente. `supabase/config.toml` desactiva la verificación JWT de plataforma porque el propio wrapper exige una clave secreta de servicio en `apikey`. Una prueba GET confirmó el rechazo de acceso anónimo y con clave pública, y la aceptación de la clave secreta sin enviar mensajes. No se ha creado ni programado la invocación externa.
 
 Antes de considerar su activación, probar la autenticación de servicio, los límites de red saliente, la expiración de suscripciones y los reintentos con un proyecto y dispositivos de prueba. El aviso push no contiene texto privado. `ECE_KEYLOG` no debe habilitarse. La biblioteca aplica un timeout de inactividad de socket, no un límite total, y la entrega puede duplicarse tras una caída entre aceptación y confirmación.
 
