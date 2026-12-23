@@ -23,7 +23,7 @@ type Role = 'admin' | 'recipient'
 type Coupon = EditableCoupon & {unlimited:boolean}
 type Request = {id:string; coupon_id:number; status:string; scheduled_for:string; proposed_for:string|null; proposed_by:string|null}
 type Notification = {id:string; kind:string; created_at:string; read_at:string|null}
-const labels:Record<string,string>={requested:'Solicitado',confirmed:'Confirmado',rescheduled:'Cambio pendiente',cancelled:'Cancelado',completed:'Completado',request:'Nueva solicitud',confirmed_notice:'Cita confirmada',reschedule_proposed:'Nueva propuesta de fecha',reschedule_accepted:'Propuesta aceptada',reschedule_declined:'Propuesta rechazada',secret_unlocked:'Momento secreto desbloqueado',reminder_24h:'Recordatorio: falta un día',reminder_2h:'Recordatorio: faltan dos horas'}
+const labels:Record<string,string>={requested:'Solicitado',confirmed:'Confirmado',rescheduled:'Cambio pendiente',cancelled:'Cancelado',completed:'Completado',request:'Nueva solicitud',confirmed_notice:'Cita confirmada',reschedule_proposed:'Nueva propuesta de fecha',reschedule_accepted:'Propuesta aceptada',reschedule_declined:'Propuesta rechazada',secret_unlocked:'Momento secreto desbloqueado',reminder_24h:'Recordatorio: falta un día',reminder_2h:'Recordatorio: faltan dos horas',album_photo:'Nueva fotografía de una experiencia'}
 
 export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClose:()=>void;invitationToken:string|null;onInvitationConsumed:()=>void}) {
  const [user,setUser]=useState<User|null>(null)

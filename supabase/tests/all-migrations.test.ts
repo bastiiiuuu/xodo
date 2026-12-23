@@ -38,6 +38,16 @@ describe('migraciones completas desde una base vacía simulada',()=>{
    await db.exec("select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false)")
    await db.query("select public.update_coupon_request($1,'confirm')",[request])
    expect((await db.query('select * from public.notification_jobs where request_id=$1',[request])).rows).toHaveLength(4)
+   await db.exec('reset role')
+   await db.query("update public.coupon_requests set status='completed' where id=$1",[request])
+   await db.query('insert into public.coupon_completions(coupon_id,first_request_id) values(1,$1)',[request])
+   await db.exec("set role authenticated;select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false)")
+   const photo=(await db.query<{id:string;object_path:string}>("select * from public.reserve_media('album',1::smallint,'image/jpeg',3,$1,'')",['a'.repeat(64)])).rows[0]
+   await db.query("insert into storage.objects(bucket_id,name,metadata) values('xodo-private',$1,$2::jsonb)",[photo.object_path,JSON.stringify({mimetype:'image/jpeg',size:3})])
+   await db.query('select public.publish_media($1)',[photo.id])
+   await db.query('select public.publish_media($1)',[photo.id])
+   await db.exec("select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false)")
+   expect((await db.query("select * from public.notifications where kind='album_photo' and request_id=$1",[request])).rows).toHaveLength(1)
   }finally{await db.close()}
  },30000)
 })
