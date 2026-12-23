@@ -1,6 +1,6 @@
 # Despliegue de vista previa
 
-La aplicación todavía no está lista para datos privados. El workflow de Pages compila deliberadamente con la beta privada desactivada y solo se ejecuta manualmente. GitHub Pages es público; no subas fotografías personales ni claves privadas al repositorio o al artefacto.
+La aplicación todavía no está lista para datos privados. El workflow de Pages solo se ejecuta manualmente y permite habilitar expresamente la beta privada; el despliegue actual la tiene habilitada. GitHub Pages es público; no subas fotografías personales ni claves privadas al repositorio o al artefacto.
 
 1. Crea o selecciona un repositorio de GitHub autorizado y sube el código sin archivos `.env.local` ni contenido personal.
 2. En Settings → Pages, elige GitHub Actions como origen.
