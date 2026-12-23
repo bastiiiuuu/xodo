@@ -11,11 +11,11 @@ Para ensayar un subdirectorio localmente en PowerShell: `$env:VITE_BASE_PATH='/x
 
 La página sin conexión solo informa de la falta de red; no muestra datos ni fotografías almacenados. El service worker únicamente guarda ese aviso estático. Hay código experimental para recordatorios y Web Push, pero no está activado ni probado en el proyecto real. Cualquier uso de un dominio personalizado, permisos de GitHub y configuración de Supabase requiere comprobar la configuración real antes de publicar.
 
-## Recordatorios internos (todavía sin activar)
+## Recordatorios internos (programados)
 
-La migración `202612230012_internal_reminders.sql` crea la cola y el procesador, pero no programa ninguna tarea. Después de aplicar y probar las migraciones en un entorno controlado, un operador con acceso autorizado puede habilitar Supabase Cron y ejecutar `supabase/operations/schedule_reminders.sql` desde el editor SQL. El script se detiene si ya existe una tarea con ese nombre. La tarea llama al procesador una vez por minuto; solo crea avisos dentro de la aplicación, no envía Web Push.
+La migración `202612230012_internal_reminders.sql` crea la cola y el procesador. En el proyecto Xodó se habilitó Supabase Cron y se ejecutó `supabase/operations/schedule_reminders.sql`. La tarea llama al procesador una vez por minuto; solo crea avisos dentro de la aplicación, no envía Web Push. El script se detiene si ya existe alguna de las dos tareas.
 
-Antes de activarlo, comprueba límites y configuración del proyecto y programa una cita de prueba. Comprueba los resultados y fallos en Supabase Cron. La documentación de Supabase indica que `cron.job_run_details` crece y no se limpia automáticamente; define una política de retención adecuada sin borrar otros trabajos. Consulta https://supabase.com/docs/guides/cron/quickstart. No se ha activado ni probado esta tarea en el proyecto real.
+La primera ejecución de la tarea terminó correctamente; aún falta comprobar una cita real. Una segunda tarea limpia cada día los registros de estas dos tareas con más de 14 días, sin afectar otros trabajos. Consulta resultados y fallos en Supabase Cron: https://supabase.com/docs/guides/cron/quickstart.
 
 ## Emisor push (desplegado, no configurado)
 
