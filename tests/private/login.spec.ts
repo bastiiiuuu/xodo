@@ -4,6 +4,7 @@ test('el acceso de prueba no autentica ante credenciales rechazadas',async({page
  await page.route('https://xodo-test.invalid/auth/v1/token**',route=>route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'})}))
  await page.goto('/')
  await page.getByRole('button',{name:'Abrir mi sorpresa'}).click()
+ await expect(page.getByRole('dialog')).toContainText('Entra con tu cuenta autorizada')
  await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await expect(page.getByRole('heading',{name:'Iniciar sesión'})).toBeVisible()
  await page.getByLabel('Correo electrónico').fill('test@example.invalid')
