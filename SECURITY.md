@@ -6,7 +6,7 @@ Las migraciones están aplicadas en Supabase y las tablas públicas tienen RLS a
 
 Los buckets de imágenes y audio son privados. El navegador convierte las imágenes a JPEG antes de subirlas, pero los metadatos MIME y el tamaño declarados no prueban el contenido binario frente a un cliente distinto. Faltan validación confiable del contenido y comprobación de metadatos y formatos en dispositivos reales. Las URL firmadas son credenciales temporales: cualquier persona que las posea puede usarlas hasta su vencimiento.
 
-La invitación es un enlace de un solo uso que debe compartirse por un canal privado. Cualquier persona que lo posea y tenga una cuenta confirmada puede intentar vincularse; comprueba la identidad antes de compartirlo. Evita registrar el enlace o los cuerpos de las llamadas de emisión y canje. El registro por correo no está habilitado en la interfaz porque el SMTP predeterminado de Supabase no entrega correos a direcciones externas al equipo de la organización.
+La invitación es un enlace de un solo uso que debe compartirse por un canal privado. Cualquier persona que lo posea y tenga una cuenta confirmada puede intentar vincularse; comprueba la identidad antes de compartirlo. Evita registrar el enlace o los cuerpos de las llamadas de emisión y canje. El registro público de cuentas está deshabilitado en Supabase; las cuentas se crean mediante administración. El SMTP predeterminado no entrega correos a direcciones externas al equipo de la organización.
 
 El asesor de Supabase identificó una función de plataforma ejecutable por usuarios anónimos y varias funciones SECURITY DEFINER ejecutables por usuarios autenticados. Las RPC previstas para el cliente comprueban permisos, pero se necesita revisar cada aviso y sus efectos en el proyecto real.
 
