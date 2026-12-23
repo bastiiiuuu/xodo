@@ -29,3 +29,4 @@ dist-ssr
 # Resultados de pruebas locales
 test-results/
 playwright-report/
+supabase/.temp/
