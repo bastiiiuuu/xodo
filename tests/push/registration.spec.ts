@@ -10,13 +10,13 @@ test('permiso explícito y registro en '+mode,async({page})=>{
  }
  await page.addInitScript(scenario=>{
   let active=false
-  const state={permission:'granted',failRemoval:false,unsubscribed:0}
+  const state={permission:'granted',subscriptionError:'',failRemoval:false,unsubscribed:0}
   Object.defineProperty(window,'__pushFixture',{value:state})
   Object.defineProperty(window,'__permissionCalls',{value:{count:0},configurable:true})
   const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/test',toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/test',keys:{p256dh:'a'.repeat(87),auth:'b'.repeat(22)}}),unsubscribe:async()=>{state.unsubscribed++;if(state.failRemoval)throw Error('browser unavailable');active=false;return true}}
   Object.defineProperty(window,'Notification',{value:{requestPermission:async()=>{(window as any).__permissionCalls.count++;return state.permission}},configurable:true})
   Object.defineProperty(window,'PushManager',{value:function(){},configurable:true})
-  Object.defineProperty(navigator,'serviceWorker',{value:{getRegistration:async()=>({scope:location.origin+(scenario==='foreign-scope'?'/another/':'/'),active:{scriptURL:location.origin+(scenario==='foreign-script'?'/other.js':'/sw.js')},pushManager:{getSubscription:async()=>active?subscription:null,subscribe:async()=>{active=true;return subscription}}})},configurable:true})
+  Object.defineProperty(navigator,'serviceWorker',{value:{getRegistration:async()=>({scope:location.origin+(scenario==='foreign-scope'?'/another/':'/'),active:{scriptURL:location.origin+(scenario==='foreign-script'?'/other.js':'/sw.js')},pushManager:{getSubscription:async()=>active?subscription:null,subscribe:async()=>{if(state.subscriptionError)throw new DOMException("test",state.subscriptionError);active=true;return subscription}}})},configurable:true})
  },mode)
  const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'admin@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url'),token=`${enc({alg:'none'})}.${enc({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
@@ -60,6 +60,13 @@ test('permiso explícito y registro en '+mode,async({page})=>{
  await expect(page.getByText('No se concedió permiso en este dispositivo.')).toBeVisible()
  expect(registrations).toBe(1)
  await page.evaluate(()=>{(window as any).__pushFixture.permission='granted'})
+ for(const [name,message] of [['AbortError','El navegador no pudo crear la suscripción'],['NotAllowedError','El navegador bloqueó la suscripción']]){
+  await page.evaluate(value=>{(window as any).__pushFixture.subscriptionError=value},name)
+  await register.click()
+  await expect(page.getByText(message,{exact:false})).toBeVisible()
+  expect(registrations).toBe(1)
+ }
+ await page.evaluate(()=>{(window as any).__pushFixture.subscriptionError=''})
  rejectRegistration=true
  await register.click()
  await expect(page.getByText(/No se pudo registrar este dispositivo/)).toBeVisible()

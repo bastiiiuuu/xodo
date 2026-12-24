@@ -38,7 +38,13 @@ export function PushSettings({client}:{client:SupabaseClient}){
    if(!registration){setStatus('Abre la aplicación instalada y vuelve a intentarlo.');return}
    let sub=await registration.pushManager.getSubscription()
    if(!sub){
-    sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey})
+    try{
+     sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey})
+    }catch(error){
+     const denied=error instanceof DOMException&&error.name==='NotAllowedError'
+     setStatus(denied?'El navegador bloqueó la suscripción. Revisa el permiso de notificaciones de este sitio.':'El navegador no pudo crear la suscripción. Revisa la conexión y los ajustes de notificaciones push o prueba con otro navegador.')
+     return
+    }
     created=sub
    }
    const json=sub.toJSON()
