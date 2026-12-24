@@ -54,7 +54,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path==='/rest/v1/rpc/set_reminder_preference'){if(reminderFails)return json({message:'unavailable'},503);reminders=req.postDataJSON().p_enabled as boolean;return json(null)}
   if(path==='/rest/v1/rpc/secret_progress'){progressCalls++;if(progressCalls===1){await oldProgress;oldProgressReleased=true;return json([{discovered:false,completed:0,unlocked:false}])}return json([{discovered,completed:unlocked?30:2,unlocked}])}
   if(path==='/rest/v1/rpc/discover_secret'){discoverCalls++;discovered=true;return json(null)}
-  if(path==='/rest/v1/rpc/read_secret_reward'){secretReads++;if(secretReads===1){await rewardWait;return json('Respuesta anterior')}return json('Contenido de prueba')}
+  if(path==='/rest/v1/rpc/read_secret_reward'){secretReads++;if(secretReads===1){await rewardWait;return json('Respuesta anterior')}return json('Contenido de prueba'+(audit?'':'\n\n'+('Una línea para probar la lectura en una pantalla pequeña. '.repeat(14))+'\nFin de la prueba'))}
   if(path==='/rest/v1/rpc/verify_recipient_pin'){pinCalls++;if(audit&&pinCalls===1)await hold;return json(pinCalls===1?'invalid':'ok')}
   if(path==='/rest/v1/rpc/get_experience_progress')return json(2)
   if(path==='/rest/v1/rpc/get_coupon_states')return json([{coupon_id:4,state:'completed',already_completed:true},{coupon_id:1,state:'confirmed',already_completed:false},{coupon_id:2,state:'rescheduled',already_completed:false},{coupon_id:3,state:committed?'requested':'available',already_completed:false}])

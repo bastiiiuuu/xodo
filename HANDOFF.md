@@ -4,7 +4,7 @@
 
 El [PR de rediseño](https://github.com/bastiiiuuu/xodo/pull/1) contiene los cambios sin publicar y capturas de la interfaz. Las ilustraciones propias se muestran por defecto. La biblioteca privada permite sustituir el arte de cada cupón y añadir un retrato. La destinataria decide si lo muestra durante la sesión. Los enlaces firmados de la biblioteca duran 60 segundos y se renuevan antes de vencer.
 
-La última comprobación remota encontró el rol de destinataria sin asignar, el PIN sin configurar y cero suscripciones push. El bloqueo tras cinco errores se validó con datos temporales y reversión. Las tareas internas de recordatorios estaban activas. La función de despacho existe, pero requiere claves y programación. No hay confirmación de entrega en teléfonos reales.
+El PIN y el regalo final están configurados. El cupón 031 permanece bloqueado. Sigue pendiente el canje de la invitación de la destinataria y todavía no hay dispositivos suscritos. El bloqueo tras cinco errores se validó con datos temporales y reversión. Las tareas internas de recordatorios estaban activas. La función de despacho existe, pero requiere claves y programación. No hay confirmación de entrega en teléfonos reales.
 
 ## Ver la vista previa en este computador
 
