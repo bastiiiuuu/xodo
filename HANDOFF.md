@@ -2,17 +2,21 @@
 
 **Todavía no está listo para entregar ni para guardar fotografías personales.** La [página pública](https://bastiiiuuu.github.io/xodo/) ofrece acceso a la interfaz privada experimental. El backend real se ha probado parcialmente, pero faltan revisiones de seguridad y pruebas en dispositivos físicos. No hay un QR definitivo.
 
+El [PR de rediseño](https://github.com/bastiiiuuu/xodo/pull/1) contiene los cambios sin publicar y capturas de la interfaz. Las ilustraciones propias se muestran por defecto. La biblioteca privada permite sustituir el arte de cada cupón y añadir un retrato. La destinataria decide si lo muestra durante la sesión. Los enlaces firmados de la biblioteca duran 60 segundos y se renuevan antes de vencer.
+
+La última comprobación remota encontró el rol de destinataria sin asignar, el PIN sin configurar y cero suscripciones push. El bloqueo tras cinco errores se validó con datos temporales y reversión. Las tareas internas de recordatorios estaban activas. La función de despacho existe, pero requiere claves y programación. No hay confirmación de entrega en teléfonos reales.
+
 ## Ver la vista previa en este computador
 
 1. Abre una terminal en la carpeta del proyecto.
 2. Ejecuta `npm ci` y después `npm run dev`.
-3. Abre la dirección local que muestra la terminal y pulsa «Ver vista previa del diseño». Esa vista no necesita contraseña y usa imágenes abstractas.
+3. Abre la dirección local que muestra la terminal y pulsa «Ver vista previa del diseño». Esa vista no necesita contraseña y usa paisajes ilustrados y personajes originales.
 
 Para comprobar el proyecto ejecuta `npm run build`, `npm run lint`, `npm run test` y `npm run test:e2e`. El seguimiento de los resultados y las pruebas pendientes está en [TASKS.md](TASKS.md).
 
 ## Qué está preparado
 
-La beta privada incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. Está habilitada en el despliegue actual y desactivada por defecto en nuevas ejecuciones del workflow. Las 16 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó. Algunas pruebas con cuentas temporales y Storage real pasaron; faltan más pruebas integrales.
+La beta privada incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. Está habilitada en el despliegue actual y desactivada por defecto en nuevas ejecuciones del workflow. Las 19 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó. Algunas pruebas con cuentas temporales y Storage real pasaron; faltan más pruebas integrales.
 
 Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La función de Web Push está desplegada para pruebas de autenticación, pero no tiene claves VAPID ni programación y no ha enviado notificaciones reales. No se incluyen fotografías personales ni música comercial.
 

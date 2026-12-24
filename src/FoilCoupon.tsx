@@ -38,7 +38,17 @@ export function FoilCoupon({coupon:c,image,hours,status,unlimited,completed,prev
   const changing = useRef(false)
   function turn(value:boolean) { changing.current=true; setBack(value) }
   useLayoutEffect(()=>{
-    if(changing.current) (back?returnButton:frontButton).current?.focus({preventScroll:true})
+    if(changing.current){
+      const button=(back?returnButton:frontButton).current
+      button?.focus({preventScroll:true})
+      const card=button?.closest('article')
+      if(back&&card){
+        const bounds=card.getBoundingClientRect()
+        if(bounds.top<86||bounds.bottom>window.innerHeight-104){
+          card.scrollIntoView({block:'center',behavior:'instant'})
+        }
+      }
+    }
     changing.current=false
   },[back])
   const serial = 'Nº '+String(c.id).padStart(3,'0')

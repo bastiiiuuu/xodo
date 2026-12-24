@@ -1,6 +1,20 @@
 # Xodó — seguimiento
 
-## Implementado en esta fase
+## Rediseño en revisión
+
+- [x] Rama independiente y PR en borrador con capturas de prueba. Se conserva la versión desplegada.
+- [x] Bienvenida, PIN con teclado, historia reversible, treinta ilustraciones originales y giro de dos caras.
+- [x] Navegación privada, avatar opcional por sesión, sustitución de arte desde administración y acceso del cupón al álbum.
+- [x] Prueba transaccional del bloqueo del PIN, permisos de metadatos y secreto bloqueado en Supabase. Ver SECURITY.md.
+- [ ] Cerrar la auditoría visual y comprobar el rendimiento en los dispositivos de destino.
+- [ ] Comprobar con cuentas aisladas la sesión real, invitación, imágenes, enlaces firmados y entrega Web Push. Ver DEPLOYMENT.md.
+- [ ] Completar configuración personal, revisar el paquete definitivo y comprobar Pages solo después de cumplir las condiciones de lanzamiento.
+
+## Historial de la primera fase
+
+Los apartados siguientes documentan el estado de cada iteración en su momento. Para el estado de entrega actual, consultar HANDOFF.md.
+
+### Implementado en la primera fase
 - [x] Base React, Vite y TypeScript estricto; catálogo de 30 experiencias con condiciones y filtrado.
 - [x] Primera versión visual adaptable, vista previa explícita, introducción y detalle de experiencias.
 - [x] El acceso real está cerrado hasta disponer de autenticación y políticas en servidor.

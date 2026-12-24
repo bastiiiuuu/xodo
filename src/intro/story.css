@@ -7,7 +7,7 @@
 .intro-opening h1 {text-wrap:balance;line-height:1.1}
 .intro-opening em,.story-copy em {color:#f49ac2}
 .story-frames {position:relative;width:min(90%,1120px,158svh);display:grid;grid-template-columns:repeat(4,1fr);gap:3vw}
-.story-rope {position:absolute;top:-3px;left:-100vw;right:-100vw;height:2px;background:#d3ad82;box-shadow:0 3px 6px #0006}
+.story-rope {position:absolute;top:-3px;left:calc(50% - 51vw);right:calc(50% - 51vw);height:2px;background:#d3ad82;box-shadow:0 3px 6px #0006}
 .story-rope+.story-rope {display:none}
 .story-frame {position:relative;margin:0;padding:5% 5% 0;background:#fff4e8;color:#483344;transform-origin:50% 0;box-shadow:0 12px 22px #08060f80, inset 0 -4px 9px #9c716629}
 .story-peg {position:absolute;top:-19px;left:48%;width:10px;height:31px;background:linear-gradient(90deg,#a47753,#efc695 42%,#bf8b64);border-radius:2px;box-shadow:1px 2px 3px #0006}
@@ -42,3 +42,4 @@
  .story-scene {pointer-events:none}
 }
 @media(prefers-reduced-motion:reduce){.story-ticket::after{transition:none}}
+.app:has(.intro)>.grain{display:none}

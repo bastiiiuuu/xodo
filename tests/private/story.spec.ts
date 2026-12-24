@@ -2,7 +2,16 @@ import {test,expect} from '@playwright/test'
 import {santiagoDate} from '../../src/private/calendar'
 test.use({actionTimeout:5000})
 test('primera visita muestra fotos autorizadas y permite repetir la historia',async({page})=>{
- await page.setViewportSize({width:390,height:844})
+ const audit=test.info().project.metadata.audit===true
+ if(!audit)await page.setViewportSize({width:390,height:844})
+ const errors:string[]=[]
+ page.on('pageerror',error=>errors.push(error.message))
+ async function capture(name:string){
+  if(!audit)return
+  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),name).toBeLessThanOrEqual(0)
+  await page.screenshot({path:test.info().outputPath(name+'.jpg'),quality:90,scale:'css'})
+ }
  await page.addInitScript(()=>{
   Object.defineProperty(HTMLMediaElement.prototype,'paused',{get(){return !(this as HTMLMediaElement & {testPlaying?:boolean}).testPlaying},configurable:true})
   Object.defineProperty(window,'__musicPlays',{value:{count:0}})
@@ -13,6 +22,8 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
  const token=`${enc({alg:'none'})}.${enc({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
  let denyLibrary=false
+ let ready=()=>{}
+ const hold=new Promise<void>(resolve=>{ready=resolve})
  let seen=false,markCalls=0,signCalls=0,pinCalls=0,discovered=false,unlocked=false,secretReads=0,reminders=true,reminderFails=false,newNotice=false
  let progressCalls=0,discoverCalls=0,releaseOldProgress:()=>void=()=>{},oldProgressReleased=false
  let updatedPassword:unknown
@@ -41,30 +52,30 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path==='/rest/v1/rpc/secret_progress'){progressCalls++;if(progressCalls===1){await oldProgress;oldProgressReleased=true;return json([{discovered:false,completed:0,unlocked:false}])}return json([{discovered,completed:unlocked?30:2,unlocked}])}
   if(path==='/rest/v1/rpc/discover_secret'){discoverCalls++;discovered=true;return json(null)}
   if(path==='/rest/v1/rpc/read_secret_reward'){secretReads++;return json('Contenido de prueba')}
-  if(path==='/rest/v1/rpc/verify_recipient_pin'){pinCalls++;return json(pinCalls===1?'invalid':'ok')}
+  if(path==='/rest/v1/rpc/verify_recipient_pin'){pinCalls++;if(audit&&pinCalls===1)await hold;return json(pinCalls===1?'invalid':'ok')}
   if(path==='/rest/v1/rpc/get_experience_progress')return json(2)
   if(path==='/rest/v1/rpc/get_coupon_states')return json([{coupon_id:4,state:'completed',already_completed:true},{coupon_id:1,state:'confirmed',already_completed:false},{coupon_id:2,state:'rescheduled',already_completed:false},{coupon_id:3,state:committed?'requested':'available',already_completed:false}])
   if(path==='/rest/v1/rpc/mark_intro_seen'){markCalls++;if(markCalls===1)return route.abort('failed');seen=true;return json(null)}
   if(path==='/rest/v1/media_assets'){const section=new URL(req.url()).searchParams.get('section');if(!section&&denyLibrary)return json({message:'denied'},403);return json(section==='eq.home'?[{...photo,id:'home-duplicate',object_path:'user/home-duplicate',caption:'Foto repetida'},{...photo,id:'home-photo',object_path:'user/home-photo',content_hash:'home-hash',caption:'Recuerdo del inicio'}]:section?[photo,{...photo,id:'photo-duplicate',object_path:'user/photo-duplicate'}]:[{...photo,id:'avatar',object_path:'user/art-avatar',section:'avatar',state:'published'},{...photo,id:'art',object_path:'user/art-coupon',section:'coupon',coupon_id:2,state:'published'}])}
   if(path.startsWith('/storage/v1/object/sign/xodo-audio/')&&req.method()==='POST')return json({signedURL:'/object/sign/xodo-audio/test?token=test'})
   if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST'){if(!path.includes('home-photo')&&!path.includes('art-'))signCalls++;return json({signedURL:'/object/sign/xodo-private/story?token=test'})}
-  if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET')return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6XQAAAAASUVORK5CYII=','base64')})
+  if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET')return route.fulfill({status:200,contentType:'image/webp',path:'src/art/present.webp'})
   if(path==='/rest/v1/coupons')return json([{id:1,name:'Una cita de película',experience:'Cine',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:2,name:'Un cafecito contigo',experience:'Cafetería',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:4,name:'Pizza para dos',experience:'Pizza',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:3,name:'Una mesa para dos',experience:'Restaurante',category:'Salidas',notice_hours:168,revision:1,unlimited:false}])
   if(path==='/rest/v1/coupon_requests')return json([{id:'request-1',coupon_id:1,status:'confirmed',scheduled_for:confirmedAt,proposed_for:null,proposed_by:null},{id:'request-2',coupon_id:2,status:'rescheduled',scheduled_for:confirmedAt,proposed_for:proposalAt,proposed_by:user.id}])
   if(path==='/rest/v1/notifications')return json(newNotice?[{id:'notice-1',kind:'album_photo',created_at:new Date().toISOString(),read_at:null}]:[])
   if(path==='/rest/v1/coupon_completions')return json([{coupon_id:4}])
   return json({message:'unused'},404)
  })
- await page.goto('/');await page.locator('.crystal-gift img').evaluate(img=>(img as HTMLImageElement).decode());await page.screenshot({path:'test-results/welcome.png'});await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await page.goto('/');await page.locator('.crystal-gift img').evaluate(img=>(img as HTMLImageElement).decode());await capture('welcome');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  await expect(page.getByRole('button',{name:'Dígito 1',exact:true})).toBeFocused()
  await page.keyboard.press('3')
  await expect(page.locator('.pin-dots .filled')).toHaveCount(1)
  await expect(page.locator('.pin-inner')).toHaveCSS('opacity','1')
- await page.screenshot({path:'test-results/pin.png'})
+ await capture('pin')
  await page.keyboard.press('Backspace')
  await expect(page.locator('.pin-dots .filled')).toHaveCount(0)
- const keyboard=test.info().project.name==='webkit'
+ const keyboard=test.info().project.name.startsWith('webkit')
  async function enter(code:string){
   for(const digit of code){
    if(keyboard)await page.keyboard.press(digit)
@@ -72,9 +83,10 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   }
  }
  await enter('0000')
+ if(audit){await expect(page.getByText('Comprobando…')).toBeVisible();await capture('loading');ready()}
  await expect(page.getByRole('status')).toContainText('no coincide')
  await expect(page.getByRole('button',{name:keyboard?'Dígito 1':'Dígito 0',exact:true})).toBeFocused()
- await page.screenshot({path:'test-results/pin-error.png'})
+ await capture('pin-error')
  await enter('2468')
  await expect(page.getByRole('button',{name:'Saltar introducción'})).toBeVisible()
  await expect(page.getByRole('button',{name:'Reproducir música'})).toBeVisible()
@@ -84,6 +96,15 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.getByRole('button',{name:'Silenciar música'}).click()
  await expect(page.getByRole('button',{name:'Activar sonido'})).toBeVisible()
  expect(pinCalls).toBe(2)
+ if(audit){
+  const photo=page.locator('[data-story-frame]').first()
+  for(const point of [0,25,50,75,100,25]){
+   await page.evaluate(p=>scrollTo({top:(document.documentElement.scrollHeight-innerHeight)*p/100,behavior:'instant'}),point)
+   if(point===25)await expect(photo).toHaveCSS('opacity','1')
+   if(point===100)await expect(photo).toHaveCSS('opacity','0')
+   await capture('intro-'+point)
+  }
+ }
  await expect(page.getByAltText('Nuestro recuerdo')).toHaveCount(1)
  expect(signCalls).toBe(1)
  await page.getByRole('button',{name:'Saltar introducción'}).click()
@@ -91,12 +112,32 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await expect(page.getByAltText('Recuerdo del inicio')).toBeVisible()
  const nav=page.getByRole('navigation',{name:'Mi espacio'})
  await nav.getByRole('link',{name:'Inicio'}).click()
- await page.screenshot({path:'test-results/recipient-start.png'})
+ await capture('home')
  await nav.getByRole('link',{name:'Cupones'}).click()
+ await capture('collection')
  const pizza=page.getByRole('button',{name:/Pizza para dos/})
  await pizza.scrollIntoViewIfNeeded()
- await pizza.screenshot({path:'test-results/recipient-done.png'})
+ if(audit){
+  await pizza.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  const box=await pizza.boundingBox()
+  if(!box)throw Error('Cupón sin dimensiones')
+  await page.mouse.move(box.x+35,box.y+90)
+  const card=page.locator('.foil').filter({has:pizza})
+  const first=await card.evaluate(el=>getComputedStyle(el).getPropertyValue('--lx'))
+  await page.mouse.move(box.x+195,box.y+172)
+  await expect.poll(()=>card.evaluate(el=>getComputedStyle(el).getPropertyValue('--lx'))).not.toBe(first)
+  await capture('foil')
+ }
  await pizza.click()
+ if(audit){
+  await expect(page.locator('.foil[data-back=true] .rotor')).toHaveCSS('transform',/matrix3d\(-1\.025/)
+  await capture('back')
+  const albumButton=page.getByRole('button',{name:'Ver recuerdos de este momento'})
+  await expect.poll(()=>albumButton.evaluate(el=>{
+    const rect=el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2))
+  })).toBe(true)
+ }
  await page.getByRole('button',{name:'Ver recuerdos de este momento'}).click()
  await expect(page.getByRole('combobox',{name:'Ver recuerdos',exact:true})).toHaveValue('4')
  await expect(page.getByText('Aún no hay fotos de este momento.')).toBeVisible()
@@ -122,7 +163,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await expect(page.getByRole('button',{name:'Pausar música'})).toBeVisible()
  await page.getByRole('button',{name:'Una pequeña estrella'}).click()
  await expect(page.getByRole('dialog')).toContainText('2 de 30 momentos compartidos')
- await page.screenshot({path:'test-results/secret-locked.png'})
+ await capture('secret-locked')
  expect(secretReads).toBe(0)
  releaseOldProgress();await expect.poll(()=>oldProgressReleased).toBe(true)
  await page.getByRole('dialog').getByRole('button',{name:'Cerrar'}).click()
@@ -190,5 +231,11 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.getByRole('button',{name:'Saltar introducción'}).click()
  await page.getByRole('button',{name:'Explorar mis momentos'}).click()
  await expect(page.locator('[data-art]')).toHaveCount(30)
+ if(audit){
+  const category=page.locator('[data-art="25"]')
+  await category.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  await capture('flowers')
+ }
+ expect(errors).toEqual([])
  await expect(page.locator('.artwork-image,img[src*="/object/sign/"]')).toHaveCount(0)
 })

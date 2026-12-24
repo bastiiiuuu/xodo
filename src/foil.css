@@ -49,3 +49,6 @@ section .coupon-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,272p
 .plate {transition:opacity 0s linear 350ms}
 .plate[inert] {opacity:0}
 @media(prefers-reduced-motion:reduce){.plate{transition:none}}
+.foil[data-back=true] .tilt{transform:none}
+.foil .reverse button{scroll-margin-block:90px 110px}
+.obverse>*{pointer-events:none}

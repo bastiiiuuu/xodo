@@ -25,3 +25,15 @@ La prueba de recorrido usa un servidor simulado. Chromium comprueba los botones 
 Chromium, 390 × 844. Revisé las capturas recipient-start, recipient-done y secret-locked en Documents/Codex/Xodo-Audit/home. El avatar queda entero, con la estrella accesible, y el cupón 004 conserva la lámina y el estado completado tras limitar los estilos genéricos de botones. El marco blanco del inicio contiene un PNG sintético de un píxel. Falta probar el encuadre con imágenes de distintas proporciones.
 
 El cupón 031 muestra progreso sin leer el contenido bloqueado en la prueba simulada. La prueba de navegación confirma que el reverso del 004 dirige al filtro del álbum 004 y muestra el estado vacío. Los permisos del servidor requieren validación independiente.
+
+## Matriz de revisión del recorrido
+
+Ejecutar npx playwright test -c playwright.audit.config.ts y después node scripts/visual-sheets.mjs RUTA antes de iniciar otra suite. Se usaron Chromium y WebKit con 428 × 926, 390 × 844, 360 × 800, 800 × 1280, 1280 × 800 y 1920 × 1080. Las cuentas, la música, la API y el almacenamiento se simularon. El regalo se sirvió como imagen de prueba del almacenamiento.
+
+1. Construcción. 10 de 12 recorridos pasaron. En Chromium 800 y WebKit 428 la apertura del álbum falló. Las imágenes mostraron un reverso al límite de la pantalla y el reproductor superpuesto a la acción en móvil.
+2. Auditoría. Se centró el reverso cuando quedaba fuera del área útil, se retiró su inclinación y se añadió una prueba de impacto con elementFromPoint. Pasaron 7 de 12. WebKit todavía desplazaba el contenido al interactuar con los enlaces internos o al mover el puntero.
+3. Pulido. Se separó el foco de los cambios de fragmento de URL y se comprobó el reflejo con dos posiciones reales de ratón sin el desplazamiento automático de hover. Pasaron 12 de 12. Sin errores de página ni desbordamiento horizontal detectados en las capturas. Se verificó el acceso al álbum y el envío con reintento idempotente. Se inspeccionaron doce hojas de contacto de quince imágenes cada una en Documents/Codex/Xodo-Audit/matrix3. Incluyen bienvenida, PIN, espera y error, inicio, cinco posiciones del relato, colección, reflejo de pizza completada, reverso, flores y secreto bloqueado. En las pantallas grandes de Chromium el arte privado de cafetería aún estaba cargando en la captura de colección. La prueba de permisos retira las imágenes ante un error de la biblioteca y tras salir.
+
+## Rendimiento local
+
+Con npm run build y node scripts/measure-intro.mjs se midieron 180 intervalos requestAnimationFrame por motor durante el desplazamiento de la historia pública a 390 × 844. Al omitir la textura fija de ruido en la historia y limitar las cuerdas al ancho visible con margen, WebKit pasó de 34 ms de mediana y 47 ms en el percentil 95 a 17 y 32 ms. Los intervalos superiores a 33,4 ms bajaron de 93 a 6. Chromium pasó de 16,7 y 16,7 ms a 16,7 y 16,8 ms, sin intervalos superiores a 33,4 ms. Son dos muestras locales sin interfaz gráfica. No miden la presentación física en pantalla ni garantizan una frecuencia en iPhone o Android.
