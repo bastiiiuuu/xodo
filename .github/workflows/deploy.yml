@@ -19,6 +19,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    outputs:
+      files: ${{ steps.snapshot.outputs.files }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -62,6 +64,9 @@ jobs:
             export VITE_BASE_PATH="/$REPO_NAME/"
           fi
           npm run build
+      - id: snapshot
+        name: Registrar huellas del contenido a publicar
+        run: node scripts/verify-pages.mjs record
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: dist
@@ -74,3 +79,16 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verificar la portada y todos los recursos publicados
+        timeout-minutes: 5
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_FILES: ${{ needs.build.outputs.files }}
+        run: node scripts/verify-pages.mjs published

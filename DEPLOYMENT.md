@@ -54,3 +54,9 @@ El proceso compila en una carpeta temporal, desactiva la beta privada, el regist
 1. En Safari del iPhone y en Chrome de la tablet, abre la URL, entra en la vista previa y pulsa Medir introducción. Deja la pantalla activa y quieta.
 2. Anota el modelo, sistema, navegador, orientación, dimensiones, mediana y P95 de tres pasadas. P95 es el intervalo que no superan el 95 % de las muestras. Las cifras describen llamadas del navegador y no garantizan la frecuencia de presentación física.
 3. Desliza manualmente en ambas direcciones. Comprueba las fotos, el brillo y el giro de los cupones. Repite en horizontal y con movimiento reducido. El medidor respeta esta preferencia.
+
+## Comprobación de la versión publicada
+
+El flujo manual registra las huellas SHA-256 de los archivos de dist antes de subir el artefacto. Tras el despliegue solicita la portada y cada recurso de la URL HTTPS devuelta por Pages, con hasta seis intentos por la propagación. Si la comparación falla, la versión puede estar publicada parcialmente o seguir mostrando contenido anterior. El fallo no revierte el despliegue. Revisa la lista de rutas indicadas antes de compartir el enlace.
+
+Para ensayar sin publicar, compila con VITE_BASE_PATH=/xodo/ y ejecuta `node scripts/verify-pages.mjs local` con la misma variable. El ensayo comprueba los archivos y después exige que una huella incorrecta de la portada genere un error. La línea de aviso sobre index.html es intencionada en esta segunda parte.

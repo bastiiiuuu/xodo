@@ -36,6 +36,7 @@ jobs:
       - run: npx playwright test --config=playwright.private.config.ts
       - run: npx playwright test --config=playwright.push.config.ts
       - run: VITE_BASE_PATH=/xodo/ npm run build
+      - run: VITE_BASE_PATH=/xodo/ node scripts/verify-pages.mjs local
       - run: npx playwright test --config=playwright.pwa.config.ts
   isolated-storage:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
