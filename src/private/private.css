@@ -106,3 +106,4 @@ dialog.media-viewer{position:fixed;inset:0;margin:auto;color:#f8e9ff}dialog.medi
  .secret-dialog[data-unlocked=true] div.secret-gold::after{animation:unseal 850ms cubic-bezier(.18,.8,.2,1) both}
  @keyframes unseal{from{transform:rotate(-45deg) scale(.62);opacity:0}to{transform:rotate(45deg);opacity:1}}
 }
+.request-row:focus{outline:2px solid #ebcb96;outline-offset:4px;border-radius:14px}

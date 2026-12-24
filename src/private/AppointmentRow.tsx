@@ -50,7 +50,7 @@ export function AppointmentRow({request:r,name,statusLabel,admin,userId,busy,onA
   else setWarning('No pudimos confirmar el cambio. Actualiza las citas antes de volver a intentarlo.')
  }
  const button=(kind:Action,label:string)=><button disabled={busy} onClick={()=>void change(kind)}>{label}</button>
- return <article className="request-row" aria-label={name}>
+ return <article id={'appointment-'+r.id} tabIndex={-1} className="request-row" aria-label={name}>
   <h3>{name}</h3>
   <p>{statusLabel} · {formatSantiago(r.scheduled_for)} (Santiago)</p>
   {r.proposed_for&&<p>Propuesta {own?'enviada':'recibida'} · {formatSantiago(r.proposed_for)} (Santiago)</p>}

@@ -29,7 +29,7 @@ async function prepareImage(file:File):Promise<Blob>{
  }finally{bitmap.removeAttribute('src');URL.revokeObjectURL(url)}
 }
 async function hashBlob(blob:Blob){const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}
-export function MediaManager({client,role,userId,coupons,galleryFilter,setGalleryFilter,onArtwork}:{onArtwork:(value:Artwork)=>void;galleryFilter:string;setGalleryFilter:(value:string)=>void;client:SupabaseClient;role:'admin'|'recipient';userId:string;coupons:{id:number;name:string}[]}){
+export function MediaManager({client,role,userId,coupons,albumRefresh,galleryFilter,setGalleryFilter,onArtwork}:{albumRefresh:number;onArtwork:(value:Artwork)=>void;galleryFilter:string;setGalleryFilter:(value:string)=>void;client:SupabaseClient;role:'admin'|'recipient';userId:string;coupons:{id:number;name:string}[]}){
  const [assets,setAssets]=useState<Asset[]>([]),[urls,setUrls]=useState<Record<string,string>>({}),[completed,setCompleted]=useState<Completion[]>([])
  const [section,setSection]=useState(role==='admin'?'intro':'album'),[coupon,setCoupon]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false)
  const [viewing,setViewing]=useState<Asset|null>(null)
@@ -82,6 +82,9 @@ export function MediaManager({client,role,userId,coupons,galleryFilter,setGaller
   queueMicrotask(()=>{if(active)void refresh()})
   return()=>{mounted.current=false;active=false;version.current++;window.clearTimeout(renewTimer.current);document.removeEventListener('visibilitychange',onVisible)}
  },[refresh])
+ useEffect(()=>{
+  if(albumRefresh>0)queueMicrotask(()=>void refresh())
+ },[albumRefresh,refresh])
  async function upload(event:ChangeEvent<HTMLInputElement>){
   const files=Array.from(event.target.files??[]);event.target.value='';if(!files.length)return
   if(section==='coupon'&&!coupons.some(item=>String(item.id)===coupon)){setStatus('Elige el cupón que quieres ilustrar.');return}

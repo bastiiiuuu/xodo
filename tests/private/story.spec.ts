@@ -26,6 +26,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  const hold=new Promise<void>(resolve=>{ready=resolve})
  let releaseReward!:()=>void
  const rewardWait=new Promise<void>(resolve=>{releaseReward=resolve})
+ let albumOpened=false
  let seen=false,markCalls=0,signCalls=0,pinCalls=0,discovered=false,unlocked=false,secretReads=0,reminders=true,reminderFails=false,newNotice=false
  let progressCalls=0,discoverCalls=0,releaseOldProgress:()=>void=()=>{},oldProgressReleased=false
  let updatedPassword:unknown
@@ -67,8 +68,8 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET')return route.fulfill({status:200,contentType:'image/webp',path:'src/art/present.webp'})
   if(path==='/rest/v1/coupons')return json([{id:1,name:'Una cita de película',experience:'Cine',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:2,name:'Un cafecito contigo',experience:'Cafetería',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:4,name:'Pizza para dos',experience:'Pizza',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:3,name:'Una mesa para dos',experience:'Restaurante',category:'Salidas',notice_hours:168,revision:1,unlimited:false}])
   if(path==='/rest/v1/coupon_requests')return json([{id:'request-1',coupon_id:1,status:'confirmed',scheduled_for:confirmedAt,proposed_for:null,proposed_by:null},{id:'request-2',coupon_id:2,status:'rescheduled',scheduled_for:confirmedAt,proposed_for:proposalAt,proposed_by:user.id}])
-  if(path==='/rest/v1/notifications')return json(newNotice?[{id:'notice-1',kind:'album_photo',created_at:new Date().toISOString(),read_at:null}]:[])
-  if(path==='/rest/v1/coupon_completions')return json([{coupon_id:4}])
+  if(path==='/rest/v1/notifications')return json(newNotice?[{id:'notice-2',kind:'confirmed',request_id:'request-1',created_at:new Date().toISOString(),read_at:null},{id:'notice-1',request_id:'request-2',kind:'album_photo',created_at:new Date().toISOString(),read_at:null}]:[])
+  if(path==='/rest/v1/coupon_completions')return json(albumOpened?[{coupon_id:4},{coupon_id:2}]:[{coupon_id:4}])
   return json({message:'unused'},404)
  })
  await page.goto('/');await page.locator('.crystal-gift img').evaluate(img=>(img as HTMLImageElement).decode());await capture('welcome');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
@@ -194,6 +195,13 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.getByRole('dialog').getByRole('button',{name:'Cerrar'}).click()
  await expect(page.getByRole('progressbar',{name:'2 de 30 experiencias completadas'})).toHaveAttribute('value','2')
  await expect(page.getByRole('button',{name:/Próxima cita.*Una cita de película/})).toBeVisible()
+ await page.locator('#avisos').getByRole('button',{name:'Ver cita'}).click()
+ await expect(page.locator('#appointment-request-1')).toBeFocused()
+ albumOpened=true
+ await page.locator('#avisos').getByRole('button',{name:'Ver álbum'}).click()
+ await expect(page.locator('#album-filter')).toBeFocused()
+ await expect(page.locator('#album-filter')).toHaveValue('2')
+ await page.locator('#album-filter').selectOption('all')
  const toggle=page.getByRole('checkbox',{name:'Recordatorios internos de citas'})
  await expect(toggle).toBeChecked();await toggle.uncheck();await expect(toggle).not.toBeChecked();await expect.poll(()=>reminders).toBe(false)
  reminderFails=true;await expect(toggle).toBeEnabled();await toggle.click();await expect(page.getByText('No se pudo guardar la preferencia.')).toBeVisible();await expect(toggle).not.toBeChecked()

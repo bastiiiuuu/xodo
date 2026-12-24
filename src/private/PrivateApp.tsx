@@ -27,7 +27,7 @@ const StoryIntro=lazy(()=>import('../intro/StoryIntro').then(module=>({default:m
 type Role = 'admin' | 'recipient'
 type Coupon = EditableCoupon & {unlimited:boolean}
 type Request = {id:string; coupon_id:number; status:string; scheduled_for:string; proposed_for:string|null; proposed_by:string|null}
-type Notification = {id:string; kind:string; created_at:string; read_at:string|null}
+type Notification = {id:string; request_id:string|null; kind:string; created_at:string; read_at:string|null}
 const labels:Record<string,string>={requested:'Solicitado',confirmed:'Confirmado',rescheduled:'Cambio pendiente',cancelled:'Cancelado',completed:'Completado',request:'Nueva solicitud',confirmed_notice:'Cita confirmada',reschedule_proposed:'Nueva propuesta de fecha',reschedule_accepted:'Propuesta aceptada',reschedule_declined:'Propuesta rechazada',secret_unlocked:'Momento secreto desbloqueado',reminder_24h:'Recordatorio: falta un día',reminder_2h:'Recordatorio: faltan dos horas',album_photo:'Nueva fotografía de una experiencia'}
 
 type PrivateProps={onClose:()=>void;invitationToken:string|null;onInvitationConsumed:()=>void}
@@ -86,6 +86,7 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
  const [secret,setSecret]=useState('')
  const [message,setMessage]=useState('')
  const [musicVersion,setMusicVersion]=useState(0)
+ const [albumRefresh,setAlbumRefresh]=useState(0)
  const [galleryFilter,setGalleryFilter]=useState('all')
  const [artwork,setArtwork]=useState<Artwork>({coupons:{}})
  const [portrait,setPortrait]=useState(false)
@@ -136,7 +137,7 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
   const [c,r,n,p,s]=await Promise.all([
    client.from('coupons').select('id,name,experience,category,notice_hours,revision,unlimited').order('id'),
    client.from('coupon_requests').select('id,coupon_id,status,scheduled_for,proposed_for,proposed_by').order('requested_at',{ascending:false}),
-   client.from('notifications').select('id,kind,created_at,read_at').order('created_at',{ascending:false}).limit(100),
+   client.from('notifications').select('id,kind,request_id,created_at,read_at').order('created_at',{ascending:false}).limit(100),
    role==='recipient'?client.rpc('get_experience_progress'):Promise.resolve({data:null,error:null}),
    role==='recipient'?client.rpc('get_coupon_states'):Promise.resolve({data:null,error:null}),
   ])
@@ -144,6 +145,7 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
   if(revision!==authRevision.current) return
   if(failure){setStates([]);setError('No se pudieron cargar los datos. Comprueba la configuración del proyecto y las migraciones.');return}
   setCoupons((c.data??[]) as Coupon[]);setRequests((r.data??[]) as Request[]);if(noticeRevision===notificationRevision.current)setNotifications((n.data??[]) as Notification[]);setProgress(typeof p.data==='number'?p.data:null);setStates((s.data??[]) as CouponState[])
+  return (r.data??[]) as Request[]
  },[client,role])
  useEffect(()=>{
   if(!client)return
@@ -174,7 +176,7 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
    if(document.visibilityState!=='visible')return
    const revision=++notificationRevision.current,auth=authRevision.current
    try{
-    const {data,error}=await client.from('notifications').select('id,kind,created_at,read_at').order('created_at',{ascending:false}).limit(100)
+    const {data,error}=await client.from('notifications').select('id,kind,request_id,created_at,read_at').order('created_at',{ascending:false}).limit(100)
     if(active&&!error&&revision===notificationRevision.current&&auth===authRevision.current)setNotifications((data??[]) as Notification[])
    }catch{/* Keep the current list until the next refresh. */}
   }
@@ -182,6 +184,22 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
   document.addEventListener('visibilitychange',refreshNotices)
   return()=>{active=false;noticeRef.current++;window.clearInterval(timer);document.removeEventListener('visibilitychange',refreshNotices)}
  },[client,user,role,pinOk])
+ function showAlbum(id:number){
+  setAlbumRefresh(value=>value+1)
+  setGalleryFilter(String(id))
+  requestAnimationFrame(()=>document.getElementById('album-filter')?.focus())
+ }
+ async function openNotice(notice:Notification){
+  const latest=await load()
+  const target=latest?.find(row=>row.id===notice.request_id)
+  if(!target){setError('No se pudo abrir la cita. Actualiza los datos e inténtalo de nuevo.');return}
+  if(notice.kind==='album_photo'){showAlbum(target.coupon_id);return}
+  requestAnimationFrame(()=>{
+   const row=document.getElementById('appointment-'+target.id)
+   row?.focus({preventScroll:true})
+   row?.scrollIntoView({block:'center',behavior:'instant'})
+  })
+ }
  async function signIn(event:FormEvent){
   event.preventDefault();if(!client)return;setBusy(true);setError('')
   try{
@@ -221,10 +239,7 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
  {user&&!role&&!busy&&invitationToken&&<InvitationClaim key={user.id} client={client} token={invitationToken} onAccepted={()=>{setError('');setRole('recipient');onInvitationConsumed()}}/>}
  {user&&role&&<><div className="private-toolbar"><span>{role==='admin'?'Administrador':'Destinataria'}</span><button className="secondary" onClick={()=>void load()}>Actualizar</button></div>
  {role==='recipient'&&<RecipientOverview client={client} count={progress} coupons={coupons} requests={requests} avatar={avatar} portrait={portrait?artwork.avatar:undefined}/>}
- {role==='recipient'&&<RecipientCatalog artwork={artwork.coupons} onMemories={id=>{
-   setGalleryFilter(String(id))
-   requestAnimationFrame(()=>document.getElementById('album-filter')?.focus())
- }} coupons={coupons} states={states} onChoose={coupon=>{if(selected!==String(coupon.id))setIdempotencyKey(crypto.randomUUID());setSelected(String(coupon.id));window.setTimeout(()=>{document.getElementById('solicitar')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});document.getElementById('fecha-solicitud')?.focus({preventScroll:true})},0)}}/>}
+ {role==='recipient'&&<RecipientCatalog artwork={artwork.coupons} onMemories={showAlbum} coupons={coupons} states={states} onChoose={coupon=>{if(selected!==String(coupon.id))setIdempotencyKey(crypto.randomUUID());setSelected(String(coupon.id));window.setTimeout(()=>{document.getElementById('solicitar')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});document.getElementById('fecha-solicitud')?.focus({preventScroll:true})},0)}}/>}
  {role==='recipient'&&<section className="private-panel"><h2>Nuestra historia</h2><p>Vuelve a recorrer nuestros recuerdos cuando quieras.</p><button disabled={story.state.owner!==user.id||story.state.phase==='checking'||story.state.phase==='opening'} onClick={()=>void story.open()}>Ver nuestra historia</button>{story.state.owner===user.id&&story.state.error&&<p role="alert">{story.state.error}</p>}</section>}
  {role==='recipient'&&<form id="solicitar" className="private-panel" onSubmit={e=>void submitRequest(e)}><h2>Solicitar un momento</h2><label>Experiencia<select value={selected} onChange={e=>{setSelected(e.target.value);setIdempotencyKey(crypto.randomUUID())}}><option value="">Selecciona una experiencia</option>{coupons.map(c=><option key={c.id} value={c.id} disabled={states.find(s=>s.coupon_id===c.id)?.state!=='available'}>{String(c.id).padStart(3,'0')} · {c.name}</option>)}</select></label><label>Fecha y hora en Santiago<input id="fecha-solicitud" type="datetime-local" required value={localDate} onChange={e=>{setLocalDate(e.target.value);setIdempotencyKey(crypto.randomUUID())}}/></label><p>La disponibilidad y anticipación se validan en el servidor.</p><button className="primary" disabled={busy||states.find(s=>s.coupon_id===Number(selected))?.state!=='available'}>Enviar solicitud</button></form>}
  <AppointmentCalendar requests={requests} coupons={coupons}/>
@@ -236,13 +251,13 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
    statusLabel={labels[r.status]??r.status}
    onAction={(id,kind,date)=>perform('update_coupon_request',{p_request_id:id,p_action:kind,p_scheduled_for:date},'Cambio guardado.')}/>)}
  </section>
- <section id="avisos" className="private-panel"><h2>Notificaciones</h2>{notifications.length===0&&<p>Aún no hay novedades.</p>}{notifications.map(n=><div className="notice-row" key={n.id}><span>{labels[n.kind]??n.kind} · {formatSantiago(n.created_at)} {n.read_at?'':'· Nueva'}</span>{!n.read_at&&<button onClick={()=>void perform('mark_notification_read',{p_notification_id:n.id},'Notificación leída.')}>Marcar leída</button>}</div>)}<ReminderSettings client={client}/><PushSettings client={client}/></section>
- <MediaManager key={user.id} onArtwork={setArtwork} galleryFilter={galleryFilter} setGalleryFilter={setGalleryFilter} client={client} role={role} userId={user.id} coupons={coupons}/>
+ <section id="avisos" className="private-panel"><h2>Notificaciones</h2>{notifications.length===0&&<p>Aún no hay novedades.</p>}{notifications.map(n=><div className="notice-row" key={n.id}><span>{labels[n.kind]??n.kind} · {formatSantiago(n.created_at)} {n.read_at?'':'· Nueva'}</span>{n.request_id&&n.kind!=='secret_unlocked'&&<button className="secondary" onClick={()=>void openNotice(n)}>{n.kind==='album_photo'?'Ver álbum':'Ver cita'}</button>}{!n.read_at&&<button onClick={()=>void perform('mark_notification_read',{p_notification_id:n.id},'Notificación leída.')}>Marcar leída</button>}</div>)}<ReminderSettings client={client}/><PushSettings client={client}/></section>
+ <MediaManager key={user.id} albumRefresh={albumRefresh} onArtwork={setArtwork} galleryFilter={galleryFilter} setGalleryFilter={setGalleryFilter} client={client} role={role} userId={user.id} coupons={coupons}/>
  {role==='recipient'&&<div id="ajustes">
   {artwork.avatar&&<label className="portrait-choice"><input type="checkbox" checked={portrait} onChange={e=>setPortrait(e.target.checked)}/>Usar mi retrato privado en el inicio durante esta sesión</label>}
   <Avatar client={client} onSaved={setAvatar}/></div>}
  <PasswordSettings client={client}/>
- {role==='admin'&&<CatalogEditor client={client} coupons={coupons} onSaved={load}/>}
+ {role==='admin'&&<CatalogEditor client={client} coupons={coupons} onSaved={async()=>{await load()}}/>}
  {role==='admin'&&<PushQueueAdmin client={client}/>}
  {role==='admin'&&<MusicAdmin client={client} onChanged={()=>setMusicVersion(value=>value+1)}/>}
  {role==='admin'&&<PinSetup client={client}/>}
