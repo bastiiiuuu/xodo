@@ -1,19 +1,34 @@
 import {PasswordSettings} from './PasswordSettings'
-import {useState} from 'react'
+import {formatSantiago} from './dates'
+import {useEffect,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 export function InvitationAdmin({client}:{client:SupabaseClient}){
  const [link,setLink]=useState(''),[busy,setBusy]=useState(false),[status,setStatus]=useState('')
+ const [expires,setExpires]=useState(0)
+ function expire(){
+  setLink('');setExpires(0)
+  setStatus('Terminó el plazo de 24 horas. Crea otro enlace si todavía lo necesitas.')
+ }
+ useEffect(()=>{
+  if(!expires)return
+  const check=()=>{if(Date.now()>=expires)expire()}
+  const timer=window.setTimeout(check,Math.max(0,expires-Date.now()))
+  document.addEventListener('visibilitychange',check)
+  return()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',check)}
+ },[expires])
  async function create(){
+  const issued=Date.now()
+  setExpires(0)
   setBusy(true);setStatus('');setLink('')
   try{
    const {data,error}=await client.rpc('issue_recipient_invitation')
    if(error||typeof data!=='string'||!/^[0-9a-f]{64}$/.test(data)){setStatus('No se pudo crear el enlace. Comprueba que todavía no haya una destinataria vinculada.');return}
-   const url=new URL(import.meta.env.BASE_URL,window.location.origin);url.hash=`invite=${data}`;setLink(url.href)
+   const url=new URL(import.meta.env.BASE_URL,window.location.origin);url.hash=`invite=${data}`;setLink(url.href);setExpires(issued+86400000)
   }catch{setStatus('No se pudo crear el enlace.')}
   finally{setBusy(false)}
  }
- async function copy(){try{await navigator.clipboard.writeText(link);setStatus('Enlace copiado. Compártelo personalmente por un canal privado.')}catch{setStatus('No se pudo copiar. Selecciona el enlace para copiarlo manualmente.')}}
- return <section className="private-panel"><h2>Invitación privada</h2><p>El enlace dura 24 horas, funciona una sola vez y vincula una cuenta con correo confirmado. Crear otro invalida el anterior. Nadie lo recibe automáticamente.</p><button disabled={busy} onClick={()=>void create()}>Crear enlace privado</button>{link&&<><label>Enlace de un solo uso<input readOnly value={link} autoComplete="off" onFocus={e=>e.currentTarget.select()}/></label><button onClick={()=>void copy()}>Copiar enlace</button></>}<p role="status">{status}</p></section>
+ async function copy(){if(Date.now()>=expires){expire();return}try{await navigator.clipboard.writeText(link);setStatus('Enlace copiado. Compártelo personalmente por un canal privado.')}catch{setStatus('No se pudo copiar. Selecciona el enlace para copiarlo manualmente.')}}
+ return <section className="private-panel"><h2>Invitación privada</h2><p>El enlace dura 24 horas, funciona una sola vez y vincula una cuenta con correo confirmado. Crear otro invalida el anterior. Nadie lo recibe automáticamente.</p><button disabled={busy} onClick={()=>void create()}>Crear enlace privado</button>{link&&<><p>Vencimiento estimado en Santiago · {formatSantiago(new Date(expires).toISOString())}</p><label>Enlace de un solo uso<input readOnly value={link} autoComplete="off" onFocus={e=>e.currentTarget.select()}/></label><button onClick={()=>void copy()}>Copiar enlace</button></>}<p role="status">{status}</p></section>
 }
 export function InvitationClaim({client,token,onAccepted}:{client:SupabaseClient;token:string;onAccepted:()=>void}){
  const [status,setStatus]=useState(''),[busy,setBusy]=useState(false)

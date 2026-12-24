@@ -12,6 +12,7 @@ test('administrador edita el catálogo con una revisión comprobada',async({page
  await page.route('https://xodo-test.invalid/**',async route=>{
   const request=route.request(),url=new URL(request.url()),path=url.pathname
   const json=(body:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)})
+  if(path==='/rest/v1/rpc/issue_recipient_invitation')return json('b'.repeat(64))
   if(path==='/rest/v1/rpc/read_secret_reward'){reads++;return json(reward)}
   if(path==='/rest/v1/rpc/set_secret_reward'){
    if(++writes===1)return json({message:'unavailable'},503)
@@ -61,4 +62,13 @@ test('administrador edita el catálogo con una revisión comprobada',async({page
  await expect(field).toHaveCount(0)
  expect(reward).toBe('Revisión privada')
  expect(writes).toBe(2)
+ await page.clock.install()
+ await page.getByRole('button',{name:'Crear enlace privado'}).click()
+ const invite=page.getByLabel('Enlace de un solo uso')
+ await expect(invite).toHaveValue(new URL('./#invite='+'b'.repeat(64),page.url()).href)
+ await expect(page.getByText(/Vencimiento estimado en Santiago/)).toBeVisible()
+ await page.clock.fastForward(86401000)
+ await expect(invite).toHaveCount(0)
+ await expect(page.getByRole('button',{name:'Copiar enlace'})).toHaveCount(0)
+ await expect(page.getByText(/Terminó el plazo/)).toBeVisible()
 })
