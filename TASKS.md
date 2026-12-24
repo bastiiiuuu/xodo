@@ -285,4 +285,5 @@ Las diez pruebas privadas de Playwright pasaron en Chromium y WebKit con API sim
 - [ ] Confirmar primer acceso real y selección de fotos desde los dispositivos físicos.
 
 - [x] iPhone físico, muestra pública a 428 × 821. El propietario confirmó desplazamiento reversible, acceso al catálogo y giro de ida y vuelta sin recortes. Mediana y P95 de 17,0 ms.
-- [ ] Tablet Samsung y funciones privadas de iPhone, incluida entrega de avisos con el dispositivo bloqueado.
+- [x] Mediciones de tablet en ambas orientaciones. El propietario aplazó la revisión física adicional hasta después del regalo.
+- [ ] Funciones privadas de iPhone, incluida entrega de avisos con el dispositivo bloqueado.

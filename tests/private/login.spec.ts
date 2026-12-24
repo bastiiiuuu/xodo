@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 test('el acceso de prueba no autentica ante credenciales rechazadas',async({page})=>{
  await page.setViewportSize({width:390,height:844})
  await page.route('https://xodo-test.invalid/auth/v1/token**',route=>route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'})}))
- await page.goto('/')
+ await page.goto('./')
  const gift=page.getByRole('button',{name:'Abrir el regalo de Navidad'})
  await gift.focus()
  await page.keyboard.press('Enter')

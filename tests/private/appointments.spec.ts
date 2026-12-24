@@ -34,7 +34,7 @@ test('gestiona citas y evita aceptar fechas vencidas o completar visitas futuras
   }
   return json([])
  })
- await page.goto('/')
+ await page.goto('./')
  await page.getByRole('button',{name:'Abrir mi sorpresa'}).click()
  await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email)

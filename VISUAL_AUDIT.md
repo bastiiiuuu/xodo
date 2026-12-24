@@ -73,3 +73,13 @@ El propietario confirmó en el mismo iPhone que el desplazamiento en ambos senti
 ## Giro de tablet con un cupón abierto
 
 En Chromium, al pasar de 800 × 1280 a 1280 × 800 con el cupón 024 abierto, el botón Volver quedó fuera del área táctil. El cambio de ancho ahora recoloca la tarjeta si mantiene el foco y sale del área útil. La prueba de ida y vuelta pasó en Chromium y WebKit. Comprueba la interactividad del centro del botón, el foco y al menos un 95 % de la tarjeta visible, sin desplazamiento automático de Playwright en las comprobaciones. Pendiente de confirmación en tablet física.
+
+## Mediciones comunicadas desde la tablet
+
+| Área visible | Mediana | P95 |
+|---|---:|---:|
+| 880 × 1307 | 11,8 ms | 56,3 ms |
+| 1408 × 779 | 11,2 ms | 33,3 ms |
+
+La muestra pública registró intervalos típicos cortos, con pausas más largas en vertical. Se añadieron ambos tamaños a Playwright. El propietario aplazó las comprobaciones físicas adicionales de la tablet hasta después del regalo. Quedan sin verificar el giro de cupones en la tablet y el efecto físico de la preparación anticipada de las capas.
+Pasaron los cuatro recorridos de Chromium y WebKit en ambos tamaños. Se revisaron las hojas de Chromium vertical y WebKit horizontal. Las fotos pasan de dos filas a una y el reverso conserva el acceso al álbum. Las comprobaciones simuladas no demuestran una mejora de los intervalos físicos.

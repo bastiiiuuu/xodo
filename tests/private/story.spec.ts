@@ -72,7 +72,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path==='/rest/v1/coupon_completions')return json(albumOpened?[{coupon_id:4},{coupon_id:2}]:[{coupon_id:4}])
   return json({message:'unused'},404)
  })
- await page.goto('/');await page.locator('.crystal-gift img').evaluate(img=>(img as HTMLImageElement).decode());await capture('welcome');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await page.goto('./');await page.locator('.crystal-gift img').evaluate(img=>(img as HTMLImageElement).decode());await capture('welcome');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  await expect(page.getByRole('button',{name:'Dígito 1',exact:true})).toBeFocused()
  await page.keyboard.press('3')

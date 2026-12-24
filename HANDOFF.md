@@ -36,7 +36,7 @@ En un iPhone compatible, abre la vista previa HTTPS en Safari y usa Compartir �
 
 Consulta [SECURITY.md](SECURITY.md) para los límites de seguridad y [TASKS.md](TASKS.md) para los trabajos pendientes. La función push no está configurada ni programada. Los recordatorios internos están programados y su primera ejecución terminó correctamente, aunque aún falta probar una cita real.
 
-La compilación pública local bajo /xodo/ pasó las dos pruebas de Chromium de instalación, desconexión y privacidad. La compilación privada pasó las diez pruebas en Chromium con Supabase simulado. Para repetir estas últimas, compilar con VITE_BASE_PATH=/, VITE_ENABLE_PRIVATE_BETA=true, VITE_SUPABASE_URL=https://xodo-test.invalid y VITE_SUPABASE_PUBLISHABLE_KEY=test-publishable-key y ejecutar `npx playwright test -c playwright.production.config.ts`. Este build de prueba nunca se publica.
+La configuración playwright.production.config.ts compila una beta aislada bajo /xodo/ con Supabase simulado. Ejecutar `npx playwright test -c playwright.production.config.ts`. Pasaron 22 pruebas. En WebKit, el service worker impedía interceptar el dominio ficticio y fallaron 10 pruebas iniciales. Solo en esa simulación se bloquea su registro. El service worker se prueba activo por separado con playwright.pwa.config.ts, con cuatro comprobaciones superadas en Chromium y WebKit. La compilación simulada nunca se publica.
 
 ## Primer acceso por invitación
 
@@ -51,3 +51,5 @@ En la [ejecución aislada de Supabase](https://github.com/bastiiiuuu/xodo/action
 Con la beta push habilitada, la vista de Safari móvil explica cómo [añadir Xodó a la pantalla de inicio](https://support.apple.com/es-es/guide/iphone/iphea86e5236/27/ios/27). Se verificaron tres escenarios simulados en Chromium, incluidos el navegador de iPhone sin petición de permisos y la app instalada con registro voluntario. La entrega física permanece pendiente.
 
 El primer ensayo físico de la introducción pública en iPhone dio 17,0 ms de mediana y P95 a 428 × 821. Sigue pendiente validar el acceso privado, los avisos reales y la tablet Samsung. La medición de Safari no acredita las pruebas privadas ni la instalación PWA.
+
+El propietario comunicó mediciones de la tablet en ambas orientaciones y aplazó el resto de las pruebas físicas de ese dispositivo hasta después de la entrega. Esta revisión pendiente se conserva como seguimiento posterior al regalo.

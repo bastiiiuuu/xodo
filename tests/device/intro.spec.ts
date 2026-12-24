@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test'
-test('mide la introducción local sin sesión ni recursos externos',async({page,baseURL})=>{
+for(const [width,height] of [[390,844],[880,1307],[1408,779]]){
+test('mide la introducción local sin sesión ni recursos externos a '+width,async({page,baseURL})=>{
+ await page.setViewportSize({width,height})
  const external:string[]=[]
  page.on('request',req=>{
   if(req.url().startsWith('http')&&!req.url().startsWith(baseURL!))external.push(new URL(req.url()).origin)
@@ -23,3 +25,5 @@ test('mide la introducción local sin sesión ni recursos externos',async({page,
  expect(external).toEqual([])
  expect(await page.evaluate(async()=>navigator.serviceWorker?(await navigator.serviceWorker.getRegistrations()).length:0)).toBe(0)
 })
+
+}

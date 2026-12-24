@@ -36,10 +36,14 @@ export function StoryIntro({onFinish,photos=[]}:{onFinish:()=>void;photos?:Story
    timeline.to(stage.querySelector('.intro-opening'),{autoAlpha:0,yPercent:-12,scale:1.13,duration:14},0)
    stage.querySelectorAll('[data-story-scene]').forEach((scene,i)=>{
     const start=10+i*23
+    // Prepare only the incoming group, then release its layers in either scroll direction.
+    const frames=scene.querySelectorAll('[data-story-frame]')
+    timeline.set(frames,{willChange:'transform, opacity'},start-3)
+      .set(frames,{willChange:'auto'},start+26)
     const lines=scene.querySelectorAll('.story-rope,.story-copy')
     timeline.fromTo(lines,{autoAlpha:0},{autoAlpha:1,duration:6},start)
       .to(lines,{autoAlpha:0,duration:6},start+18)
-    scene.querySelectorAll('[data-story-frame]').forEach((frame,j)=>{
+    frames.forEach((frame,j)=>{
      const angle=[-7,4,-3,7][j]
      timeline.fromTo(frame,{autoAlpha:0,yPercent:24+j*5,rotation:-angle,scale:.8},
       {autoAlpha:1,yPercent:0,rotation:angle,scale:1,duration:7},start+j*.6)

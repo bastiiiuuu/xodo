@@ -21,7 +21,7 @@ for(const temporary of [true,false])test('invitación sin fragmento visible y co
   if(path==='/rest/v1/rpc/redeem_recipient_invitation'){received=req.postDataJSON();linked=true;return json('ok')}
   return json({message:'unused'},404)
  })
- await page.goto(`/#invite=${invitation}`)
+ await page.goto(`./#invite=${invitation}`)
  await expect(page.getByRole('heading',{name:'Iniciar sesión'})).toBeVisible()
  expect(new URL(page.url()).hash).toBe('')
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()

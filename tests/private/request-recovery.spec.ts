@@ -22,7 +22,7 @@ test('tras una respuesta perdida y recarga consulta el estado confirmado por ser
   if(['/rest/v1/notifications','/rest/v1/media_assets','/rest/v1/coupon_completions'].includes(path))return json([])
   return json({message:'unused'},404)
  })
- await page.goto('/');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await page.goto('./');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  for(const digit of ['2','4','6','8'])await page.getByRole('button',{name:`Dígito ${digit}`}).click()
  await page.getByRole('combobox',{name:'Experiencia',exact:true}).selectOption('1')
