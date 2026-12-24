@@ -1,3 +1,4 @@
+import type {Artwork} from './selectArtwork'
 import {RecipientNav} from './RecipientNav'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
@@ -49,6 +50,8 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  const [message,setMessage]=useState('')
  const [musicVersion,setMusicVersion]=useState(0)
  const [galleryFilter,setGalleryFilter]=useState('all')
+ const [artwork,setArtwork]=useState<Artwork>({coupons:{}})
+ const [portrait,setPortrait]=useState(false)
  const [avatar,setAvatar]=useState(avatarDefaults)
  const authRevision=useRef(0)
  const notificationRevision=useRef(0)
@@ -82,11 +85,11 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
    const {data,error:authError}=await client.auth.getUser()
    if(!active||revision!==authRevision.current)return
    const nextUser=authError?null:data.user
-   if(currentUser.current!==nextUser?.id){setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setSelected('');setPinUnlockedFor(null);setRole(null);setAvatar(avatarDefaults);setGalleryFilter('all');currentUser.current=nextUser?.id??null}
+   if(currentUser.current!==nextUser?.id){setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setSelected('');setPinUnlockedFor(null);setRole(null);setAvatar(avatarDefaults);setArtwork({coupons:{}});setPortrait(false);setGalleryFilter('all');currentUser.current=nextUser?.id??null}
    if(!nextUser){setUser(null);setRole(null);setBusy(false);return}
    const {data:membership,error:roleError}=await client.from('user_roles').select('role').eq('user_id',nextUser.id).maybeSingle()
    if(!active||revision!==authRevision.current)return
-   if(roleError||!membership||!['admin','recipient'].includes(membership.role)){setError(invitationToken?'':'La cuenta no tiene acceso a Xodó.');setRole(null);setUser(nextUser);setBusy(false);return}
+   if(roleError||!membership||!['admin','recipient'].includes(membership.role)){setError(invitationToken?'':'La cuenta no tiene acceso a Xodó.');setRole(null);setPinUnlockedFor(null);setArtwork({coupons:{}});setPortrait(false);setUser(nextUser);setBusy(false);return}
    setUser(nextUser);setRole(membership.role as Role);setError('');setBusy(false)
   }
   void sync()
@@ -117,7 +120,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
    setPassword('');if(failure){setError('No pudimos iniciar sesión. Revisa tus datos e inténtalo de nuevo.');setBusy(false)}
   }catch{setPassword('');setError('No pudimos iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.');setBusy(false)}
  }
- async function signOut(){if(client)await client.auth.signOut();setUser(null);setRole(null);setPinUnlockedFor(null);setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setSecret('');onClose()}
+ async function signOut(){if(client)await client.auth.signOut();setUser(null);setRole(null);setPinUnlockedFor(null);setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setArtwork({coupons:{}});setPortrait(false);setSecret('');onClose()}
  async function perform(name:string,args:Record<string,unknown>,success:string){
   if(!client||operationInFlight.current)return false
   operationInFlight.current=true;setError('');setMessage('');setBusy(true)
@@ -154,8 +157,8 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  {user&&!role&&!busy&&<button className="secondary" onClick={()=>void signOut()}>Cerrar sesión</button>}
  {user&&!role&&!busy&&invitationToken&&<InvitationClaim client={client} token={invitationToken} onAccepted={()=>{setError('');setRole('recipient');onInvitationConsumed()}}/>}
  {user&&role&&<><div className="private-toolbar"><span>{role==='admin'?'Administrador':'Destinataria'}</span><button className="secondary" onClick={()=>void load()}>Actualizar</button></div>
- {role==='recipient'&&<RecipientOverview client={client} count={progress} coupons={coupons} requests={requests} avatar={avatar}/>}
- {role==='recipient'&&<RecipientCatalog onMemories={id=>{
+ {role==='recipient'&&<RecipientOverview client={client} count={progress} coupons={coupons} requests={requests} avatar={avatar} portrait={portrait?artwork.avatar:undefined}/>}
+ {role==='recipient'&&<RecipientCatalog artwork={artwork.coupons} onMemories={id=>{
    setGalleryFilter(String(id))
    requestAnimationFrame(()=>document.getElementById('album-filter')?.focus())
  }} coupons={coupons} states={states} onChoose={coupon=>{if(selected!==String(coupon.id))setIdempotencyKey(crypto.randomUUID());setSelected(String(coupon.id));window.setTimeout(()=>{document.getElementById('solicitar')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});document.getElementById('fecha-solicitud')?.focus({preventScroll:true})},0)}}/>}
@@ -166,8 +169,10 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  {open&&<div className="action-list">{role==='admin'&&r.status==='requested'&&!r.proposed_for&&<button onClick={()=>void action(r.id,'confirm')}>Confirmar</button>}{role==='admin'&&r.status==='confirmed'&&<button onClick={()=>void action(r.id,'complete')}>Marcar completada</button>}{r.proposed_for&&!proposedByMe&&<><button onClick={()=>void action(r.id,'accept')}>Aceptar propuesta</button><button onClick={()=>void action(r.id,'decline')}>Rechazar propuesta</button></>}<button onClick={()=>void action(r.id,'cancel')}>Cancelar solicitud</button></div>}
  {open&&(!r.proposed_for||proposedByMe)&&<div className="proposal"><label>Proponer otra fecha en Santiago<input type="datetime-local" value={dates[r.id]||''} onChange={e=>setDates({...dates,[r.id]:e.target.value})}/></label><button onClick={()=>void action(r.id,'propose')}>Proponer fecha</button></div>}</article>})}</section>
  <section id="avisos" className="private-panel"><h2>Notificaciones</h2>{notifications.length===0&&<p>Aún no hay novedades.</p>}{notifications.map(n=><div className="notice-row" key={n.id}><span>{labels[n.kind]??n.kind} · {formatSantiago(n.created_at)} {n.read_at?'':'· Nueva'}</span>{!n.read_at&&<button onClick={()=>void perform('mark_notification_read',{p_notification_id:n.id},'Notificación leída.')}>Marcar leída</button>}</div>)}<ReminderSettings client={client}/><PushSettings client={client}/></section>
- <MediaManager galleryFilter={galleryFilter} setGalleryFilter={setGalleryFilter} client={client} role={role} userId={user.id} coupons={coupons}/>
- {role==='recipient'&&<div id="ajustes"><Avatar client={client} onSaved={setAvatar}/></div>}
+ <MediaManager key={user.id} onArtwork={setArtwork} galleryFilter={galleryFilter} setGalleryFilter={setGalleryFilter} client={client} role={role} userId={user.id} coupons={coupons}/>
+ {role==='recipient'&&<div id="ajustes">
+  {artwork.avatar&&<label className="portrait-choice"><input type="checkbox" checked={portrait} onChange={e=>setPortrait(e.target.checked)}/>Usar mi retrato privado en el inicio durante esta sesión</label>}
+  <Avatar client={client} onSaved={setAvatar}/></div>}
  <PasswordSettings client={client}/>
  {role==='admin'&&<CatalogEditor client={client} coupons={coupons} onSaved={load}/>}
  {role==='admin'&&<PushQueueAdmin client={client}/>}

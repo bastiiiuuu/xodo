@@ -76,3 +76,7 @@ dialog.media-viewer{position:fixed;inset:0;margin:auto;color:#f8e9ff}dialog.medi
  .private .recipient-overview{margin:16px 0}
  .private .secret-dialog{padding:44px 24px 26px}
 }
+.recipient-heart .artwork-image{width:90%;aspect-ratio:1;object-fit:cover;border-radius:50%}
+.obverse .artwork-image{width:min(100%,204px);height:204px;object-fit:contain;align-self:center;border-radius:18px}
+.private .portrait-choice{display:flex;align-items:center;gap:12px;padding:18px;background:#c9a4ff15;border-radius:16px}
+.private .portrait-choice input{width:22px;flex-shrink:0;accent-color:#f49ac2}

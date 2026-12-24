@@ -1,3 +1,4 @@
+import {selectArtwork,type Artwork} from './selectArtwork'
 import {useCallback,useEffect,useRef,useState,type ChangeEvent} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {formatSantiago} from './dates'
@@ -26,46 +27,63 @@ async function prepareImage(file:File):Promise<Blob>{
  }finally{bitmap.close()}
 }
 async function hashBlob(blob:Blob){const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}
-export function MediaManager({client,role,userId,coupons,galleryFilter,setGalleryFilter}:{galleryFilter:string;setGalleryFilter:(value:string)=>void;client:SupabaseClient;role:'admin'|'recipient';userId:string;coupons:{id:number;name:string}[]}){
+export function MediaManager({client,role,userId,coupons,galleryFilter,setGalleryFilter,onArtwork}:{onArtwork:(value:Artwork)=>void;galleryFilter:string;setGalleryFilter:(value:string)=>void;client:SupabaseClient;role:'admin'|'recipient';userId:string;coupons:{id:number;name:string}[]}){
  const [assets,setAssets]=useState<Asset[]>([]),[urls,setUrls]=useState<Record<string,string>>({}),[completed,setCompleted]=useState<Completion[]>([])
  const [section,setSection]=useState(role==='admin'?'intro':'album'),[coupon,setCoupon]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false)
  const [viewing,setViewing]=useState<Asset|null>(null)
  const [galleryOrder,setGalleryOrder]=useState<'manual'|'newest'|'oldest'>('manual')
+ const mounted=useRef(false)
  const refreshVersion=useRef(0),renewTimer=useRef<number|undefined>(undefined)
  const refresh=useCallback(async function refreshLibrary(){
+  if(!mounted.current)return
   const version=++refreshVersion.current
   window.clearTimeout(renewTimer.current)
   try{
   const [a,c]=await Promise.all([client.from('media_assets').select('id,owner_id,object_path,section,coupon_id,state,caption,position,revision,created_at,is_cover').order('position').order('created_at',{ascending:false}),client.from('coupon_completions').select('coupon_id').order('coupon_id')])
   if(version!==refreshVersion.current)return
-  if(a.error||c.error){setStatus('No se pudo cargar la biblioteca.');renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000);return}
+  if(a.error||c.error)throw new Error('library unavailable')
   const visible=(a.data??[]) as Asset[];setAssets(visible);setCompleted((c.data??[]) as Completion[])
   const signed=await Promise.all(visible.filter(x=>x.state==='published').map(async x=>{try{const r=await client.storage.from('xodo-private').createSignedUrl(x.object_path,60);return [x.id,r.data?.signedUrl] as const}catch{return [x.id,undefined] as const}}))
   if(version!==refreshVersion.current)return
-  setUrls(Object.fromEntries(signed.filter((pair):pair is readonly [string,string]=>!!pair[1])))
+  const links=Object.fromEntries(signed.filter((pair):pair is readonly [string,string]=>!!pair[1]))
+  setUrls(links)
+  setViewing(previous=>previous&&links[previous.id]?visible.find(item=>item.id===previous.id)??null:null)
+  setStatus(current=>current==='No se pudo cargar la biblioteca. Inténtalo nuevamente.'?'':current)
+  if(role==='recipient')onArtwork(selectArtwork(visible,links))
   if(visible.some(x=>x.state==='published'))renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000)
-  }catch{if(version===refreshVersion.current){setStatus('No se pudo cargar la biblioteca. Inténtalo nuevamente.');renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000)}}
- },[client])
+  }catch{
+   if(version!==refreshVersion.current)return
+   setAssets([]);setCompleted([]);setUrls({});setViewing(null)
+   if(role==='recipient')onArtwork({coupons:{}})
+   setStatus('No se pudo cargar la biblioteca. Inténtalo nuevamente.')
+   renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000)
+  }
+ },[client,role,onArtwork])
  useEffect(()=>{
-  let active=true;const version=refreshVersion
+  mounted.current=true;let active=true;const version=refreshVersion
   const onVisible=()=>{if(document.visibilityState==='visible')void refresh()}
   document.addEventListener('visibilitychange',onVisible)
   queueMicrotask(()=>{if(active)void refresh()})
-  return()=>{active=false;version.current++;window.clearTimeout(renewTimer.current);document.removeEventListener('visibilitychange',onVisible)}
+  return()=>{mounted.current=false;active=false;version.current++;window.clearTimeout(renewTimer.current);document.removeEventListener('visibilitychange',onVisible)}
  },[refresh])
  async function upload(event:ChangeEvent<HTMLInputElement>){
   const files=Array.from(event.target.files??[]);event.target.value='';if(!files.length)return
+  if(section==='coupon'&&!coupons.some(item=>String(item.id)===coupon)){setStatus('Elige el cupón que quieres ilustrar.');return}
   if(section==='album'&&!coupon){setStatus('Selecciona una experiencia completada.');return}
   setBusy(true);setStatus('Preparando imágenes…')
   let successes=0;const errors:string[]=[]
   for(const file of files){
+   if(!mounted.current)return
    try{
     const blob=await prepareImage(file);const hash=await hashBlob(blob)
-    const reservation=await client.rpc('reserve_media',{p_section:section,p_coupon_id:section==='album'?Number(coupon):null,p_mime:'image/jpeg',p_size:blob.size,p_hash:hash,p_caption:''})
+    if(!mounted.current)return
+    const reservation=await client.rpc('reserve_media',{p_section:section,p_coupon_id:section==='album'||section==='coupon'?Number(coupon):null,p_mime:'image/jpeg',p_size:blob.size,p_hash:hash,p_caption:''})
     if(reservation.error||!reservation.data)throw new Error('No se pudo reservar; puede ser una imagen duplicada.')
     const asset=reservation.data as Asset
+    if(!mounted.current)return
     const result=await client.storage.from('xodo-private').upload(asset.object_path,blob,{contentType:'image/jpeg',upsert:false,cacheControl:'60'})
     if(result.error)throw new Error('No se pudo subir. La reserva pendiente no es visible a la destinataria.')
+    if(!mounted.current)return
     const published=await client.rpc('publish_media',{p_asset_id:asset.id})
     if(published.error)throw new Error('La imagen quedó pendiente; aún no está publicada.')
     successes++
@@ -110,8 +128,13 @@ export function MediaManager({client,role,userId,coupons,galleryFilter,setGaller
   finally{setBusy(false)}
  }
  return <section id="recuerdos" className="private-panel"><h2>Fotografías privadas</h2><p>Las imágenes se convierten en el dispositivo a JPEG de hasta 2000 píxeles. HEIC y HEIF dependen de la compatibilidad del dispositivo.</p>
- <label>Sección<select value={section} onChange={e=>setSection(e.target.value)}>{role==='admin'&&<><option value="intro">Introducción</option><option value="home">Inicio</option><option value="access">Acceso</option></>}<option value="album">Álbum de una experiencia</option></select></label>
+ <label>Sección<select value={section} disabled={busy} onChange={e=>{setSection(e.target.value);setCoupon("")}}>{role==='admin'&&<><option value="intro">Introducción</option><option value="home">Inicio</option><option value="access">Acceso</option><option value="coupon">Ilustración de cupón</option><option value="avatar">Retrato de Damari</option></>}<option value="album">Álbum de una experiencia</option></select></label>
  {section==='album'&&<label>Experiencia completada<select value={coupon} onChange={e=>setCoupon(e.target.value)}><option value="">Selecciona una experiencia</option>{completed.map(c=><option value={c.coupon_id} key={c.coupon_id}>Momento {String(c.coupon_id).padStart(3,'0')}</option>)}</select></label>}
+ {section==='coupon'&&<label>Cupón para ilustrar<select value={coupon} disabled={busy} onChange={e=>setCoupon(e.target.value)}>
+  <option value="">Elige un cupón</option>
+  {coupons.map(c=><option key={c.id} value={c.id}>{String(c.id).padStart(3,'0')} · {c.name}</option>)}
+ </select></label>}
+ {(section==='coupon'||section==='avatar')&&<p>Solo se muestra en el espacio privado. Se usa la imagen con el número de orden más bajo. Si coinciden, se usa la más reciente.</p>}
  <label>Seleccionar imágenes<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple disabled={busy} onChange={e=>void upload(e)}/></label><p role="status">{status}</p><button onClick={()=>void refresh()} disabled={busy}>Actualizar biblioteca</button>
  {assets.some(asset=>asset.is_cover&&asset.state==='published')&&<div className="album-covers" aria-label="Álbumes por experiencia">{assets.filter(asset=>asset.is_cover&&asset.state==='published'&&asset.coupon_id!==null).map(asset=><button key={asset.id} type="button" onClick={()=>setGalleryFilter(String(asset.coupon_id))}>{urls[asset.id]&&<img src={urls[asset.id]} alt=""/>}<span>{coupons.find(c=>c.id===asset.coupon_id)?.name??`Momento ${String(asset.coupon_id).padStart(3,'0')}`}</span></button>)}</div>}
  <label>Ver recuerdos<select id="album-filter" value={galleryFilter} onChange={e=>setGalleryFilter(e.target.value)}><option value="all">Todas las fotografías</option><option value="album">Álbum de experiencias</option>{[...new Set([...completed.map(c=>c.coupon_id),...assets.filter(a=>a.section==='album'&&a.coupon_id!==null).map(a=>a.coupon_id as number)])].sort((a,b)=>a-b).map(id=><option key={id} value={String(id)}>Momento {String(id).padStart(3,'0')}</option>)}</select></label>

@@ -12,6 +12,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  const user={id:'00000000-0000-4000-8000-000000000002',aud:'authenticated',role:'authenticated',email:'damari@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
  const token=`${enc({alg:'none'})}.${enc({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
+ let denyLibrary=false
  let seen=false,markCalls=0,signCalls=0,pinCalls=0,discovered=false,unlocked=false,secretReads=0,reminders=true,reminderFails=false,newNotice=false
  let progressCalls=0,discoverCalls=0,releaseOldProgress:()=>void=()=>{},oldProgressReleased=false
  let updatedPassword:unknown
@@ -24,6 +25,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.route('https://xodo-test.invalid/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname
   const json=(v:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(v)})
+  if(path==='/auth/v1/logout')return route.fulfill({status:204})
   if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake',user})
   if(path==='/auth/v1/user'){if(req.method()==='PUT')updatedPassword=req.postDataJSON().password;return json(user)}
   if(path==='/rest/v1/user_roles')return json([{role:'recipient'}])
@@ -43,9 +45,9 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path==='/rest/v1/rpc/get_experience_progress')return json(2)
   if(path==='/rest/v1/rpc/get_coupon_states')return json([{coupon_id:4,state:'completed',already_completed:true},{coupon_id:1,state:'confirmed',already_completed:false},{coupon_id:2,state:'rescheduled',already_completed:false},{coupon_id:3,state:committed?'requested':'available',already_completed:false}])
   if(path==='/rest/v1/rpc/mark_intro_seen'){markCalls++;if(markCalls===1)return route.abort('failed');seen=true;return json(null)}
-  if(path==='/rest/v1/media_assets'){const section=new URL(req.url()).searchParams.get('section');return json(section==='eq.home'?[{...photo,id:'home-duplicate',object_path:'user/home-duplicate',caption:'Foto repetida'},{...photo,id:'home-photo',object_path:'user/home-photo',content_hash:'home-hash',caption:'Recuerdo del inicio'}]:section?[photo,{...photo,id:'photo-duplicate',object_path:'user/photo-duplicate'}]:[])}
+  if(path==='/rest/v1/media_assets'){const section=new URL(req.url()).searchParams.get('section');if(!section&&denyLibrary)return json({message:'denied'},403);return json(section==='eq.home'?[{...photo,id:'home-duplicate',object_path:'user/home-duplicate',caption:'Foto repetida'},{...photo,id:'home-photo',object_path:'user/home-photo',content_hash:'home-hash',caption:'Recuerdo del inicio'}]:section?[photo,{...photo,id:'photo-duplicate',object_path:'user/photo-duplicate'}]:[{...photo,id:'avatar',object_path:'user/art-avatar',section:'avatar',state:'published'},{...photo,id:'art',object_path:'user/art-coupon',section:'coupon',coupon_id:2,state:'published'}])}
   if(path.startsWith('/storage/v1/object/sign/xodo-audio/')&&req.method()==='POST')return json({signedURL:'/object/sign/xodo-audio/test?token=test'})
-  if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST'){if(!path.includes('home-photo'))signCalls++;return json({signedURL:'/object/sign/xodo-private/story?token=test'})}
+  if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST'){if(!path.includes('home-photo')&&!path.includes('art-'))signCalls++;return json({signedURL:'/object/sign/xodo-private/story?token=test'})}
   if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET')return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6XQAAAAASUVORK5CYII=','base64')})
   if(path==='/rest/v1/coupons')return json([{id:1,name:'Una cita de película',experience:'Cine',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:2,name:'Un cafecito contigo',experience:'Cafetería',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:4,name:'Pizza para dos',experience:'Pizza',category:'Salidas',notice_hours:48,revision:1,unlimited:false},{id:3,name:'Una mesa para dos',experience:'Restaurante',category:'Salidas',notice_hours:168,revision:1,unlimited:false}])
   if(path==='/rest/v1/coupon_requests')return json([{id:'request-1',coupon_id:1,status:'confirmed',scheduled_for:confirmedAt,proposed_for:null,proposed_by:null},{id:'request-2',coupon_id:2,status:'rescheduled',scheduled_for:confirmedAt,proposed_for:proposalAt,proposed_by:user.id}])
@@ -100,7 +102,13 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await expect(page.getByText('Aún no hay fotos de este momento.')).toBeVisible()
  await nav.getByRole('link',{name:'Cupones'}).click()
  await page.getByRole('button',{name:/004.*Volver/}).click()
+ await expect(page.locator('.obverse .artwork-image')).toHaveCount(1)
  await nav.getByRole('link',{name:'Ajustes'}).click()
+ const portrait=page.getByRole('checkbox',{name:/Usar mi retrato/})
+ await portrait.check()
+ await expect(page.getByAltText('Mi retrato privado')).toHaveCount(1)
+ await portrait.uncheck()
+ await expect(page.getByAltText('Mi retrato privado')).toHaveCount(0)
  await page.getByRole('combobox',{name:'Compañero'}).selectOption('cat')
  await page.getByLabel('Color de fondo').selectOption('rose')
  await page.getByLabel('Gorro navideño').check()
@@ -165,4 +173,22 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  expect(signCalls).toBe(2)
  await page.getByRole('button',{name:'Saltar introducción'}).click()
  await expect(page.getByRole('button',{name:'Ver nuestra historia'})).toBeVisible();expect(markCalls).toBe(2);expect(seen).toBe(true)
+ await expect(page.locator('.obverse .artwork-image')).toHaveCount(1)
+ await portrait.check()
+ await expect(page.getByAltText('Mi retrato privado')).toHaveCount(1)
+ denyLibrary=true
+ await page.getByRole('button',{name:'Actualizar biblioteca'}).click()
+ await expect(page.getByText('No se pudo cargar la biblioteca. Inténtalo nuevamente.')).toBeVisible()
+ await expect(page.locator('.artwork-image,.media-preview')).toHaveCount(0)
+ await expect(page.locator('[data-art="2"]')).toHaveCount(1)
+ denyLibrary=false
+ await page.getByRole('button',{name:'Actualizar biblioteca'}).click()
+ await expect(page.locator('.obverse .artwork-image')).toHaveCount(1)
+ await expect(page.getByText('No se pudo cargar la biblioteca. Inténtalo nuevamente.')).toHaveCount(0)
+ await page.getByRole('button',{name:'Salir',exact:true}).click()
+ await page.getByRole('button',{name:'Ver vista previa del diseño'}).click()
+ await page.getByRole('button',{name:'Saltar introducción'}).click()
+ await page.getByRole('button',{name:'Explorar mis momentos'}).click()
+ await expect(page.locator('[data-art]')).toHaveCount(30)
+ await expect(page.locator('.artwork-image,img[src*="/object/sign/"]')).toHaveCount(0)
 })

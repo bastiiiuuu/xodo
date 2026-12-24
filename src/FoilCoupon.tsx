@@ -1,3 +1,4 @@
+import {ArtworkImage} from './private/Artwork'
 import {CouponArt} from './art/CouponArt'
 import {useLayoutEffect, useRef, useState, type PointerEvent} from 'react'
 import {RotateCw} from 'lucide-react'
@@ -6,6 +7,7 @@ import './foil.css'
 
 type Props = {
   coupon: {id:number; name:string; category:string; experience:string}
+  image?:string
   hours:number
   status:string
   unlimited:boolean
@@ -29,7 +31,7 @@ function reset(event:PointerEvent<HTMLElement>) {
   for (const key of ['--lx','--ly','--pitch','--yaw']) event.currentTarget.style.removeProperty(key)
 }
 
-export function FoilCoupon({coupon:c,hours,status,unlimited,completed,preview,choose,memories}:Props) {
+export function FoilCoupon({coupon:c,image,hours,status,unlimited,completed,preview,choose,memories}:Props) {
   const [back,setBack] = useState(false)
   const frontButton = useRef<HTMLButtonElement>(null)
   const returnButton = useRef<HTMLButtonElement>(null)
@@ -47,7 +49,7 @@ export function FoilCoupon({coupon:c,hours,status,unlimited,completed,preview,ch
     <div className="tilt"><div className="rotor">
       <button className="plate obverse" ref={frontButton} inert={back} aria-hidden={back} onClick={()=>turn(true)}>
         <span className="serial">{serial}<span>{c.category}</span></span>
-        <CouponArt id={c.id}/>
+        <ArtworkImage url={image}><CouponArt id={c.id}/></ArtworkImage>
         <strong>{c.name}</strong><span>{c.experience}</span>
         <span className="seal" data-done={!!completed}>{status}<RotateCw size={18}/></span>
       </button>

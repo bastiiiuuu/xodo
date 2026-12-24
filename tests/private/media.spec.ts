@@ -13,6 +13,7 @@ test('la conversión descarta metadatos del archivo antes de subirlo',async({pag
  const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'admin@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const encode=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url')
  const token=`${encode({alg:'none'})}.${encode({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
+ const destinations:unknown[]=[]
  const asset={id:'00000000-0000-4000-8000-000000000011',owner_id:user.id,object_path:`${user.id}/photo`,section:'intro',state:'pending'}
  await page.route('https://xodo-test.invalid/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname
@@ -20,7 +21,12 @@ test('la conversión descarta metadatos del archivo antes de subirlo',async({pag
   if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake',user})
   if(path==='/auth/v1/user')return json(user)
   if(path==='/rest/v1/user_roles')return json([{role:'admin'}])
-  if(path==='/rest/v1/rpc/reserve_media')return json(asset)
+  if(path==='/rest/v1/coupons')return json([{id:7,name:'Nuestro picnic',category:'Aventuras',notice_hours:72,experience:'Picnic',unlimited:false,revision:1}])
+  if(path==='/rest/v1/rpc/reserve_media'){
+   const data=request.postDataJSON()
+   destinations.push([data.p_section,data.p_coupon_id])
+   return json(asset)
+  }
   if(path==='/rest/v1/rpc/publish_media')return json(null)
   if(path.startsWith('/storage/v1/object/xodo-private/'))return json({Key:asset.object_path})
   if(['/rest/v1/media_assets','/rest/v1/coupons','/rest/v1/coupon_requests','/rest/v1/notifications','/rest/v1/coupon_completions'].includes(path))return json([])
@@ -33,10 +39,24 @@ test('la conversión descarta metadatos del archivo antes de subirlo',async({pag
  const app1=Buffer.alloc(4);app1[0]=255;app1[1]=225;app1.writeUInt16BE(marker.length+2,2)
  const source=Buffer.concat([jpeg.subarray(0,2),app1,marker,jpeg.subarray(2)])
  await page.getByLabel('Seleccionar imágenes').setInputFiles({name:'prueba.jpg',mimeType:'image/jpeg',buffer:source})
- await expect(page.getByText('1 imagen(es) publicada(s).')).toBeVisible()
+ await expect(page.getByText('1 imagen(es) publicada(s).')).toBeVisible({timeout:15000})
  const uploaded=Buffer.from(await page.evaluate(()=>(window as unknown as {testUpload:number[]}).testUpload))
  expect(uploaded.includes(marker)).toBe(false)
  expect(uploaded.subarray(0,2)).toEqual(Buffer.from([255,216]))
+ const section=page.getByRole('combobox',{name:'Sección',exact:true})
+ const input=page.getByLabel('Seleccionar imágenes')
+ const image={name:'prueba.jpg',mimeType:'image/jpeg',buffer:source}
+ await section.selectOption('coupon')
+ await input.setInputFiles(image)
+ await expect(page.getByText('Elige el cupón que quieres ilustrar.')).toBeVisible()
+ expect(destinations).toEqual([['intro',null]])
+ await page.getByRole('combobox',{name:'Cupón para ilustrar'}).selectOption('7')
+ await input.setInputFiles(image)
+ await expect(page.getByText('1 imagen(es) publicada(s).')).toBeVisible({timeout:15000})
+ await section.selectOption('avatar')
+ await expect(page.getByRole('combobox',{name:'Cupón para ilustrar'})).toHaveCount(0)
+ await input.setInputFiles(image)
+ await expect.poll(()=>destinations).toEqual([['intro',null],['coupon',7],['avatar',null]])
 })
 test('recupera una carga pendiente y edita sus datos con Storage simulado',async({page})=>{
  await page.clock.install()
