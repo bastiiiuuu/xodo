@@ -24,6 +24,8 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  let denyLibrary=false
  let ready=()=>{}
  const hold=new Promise<void>(resolve=>{ready=resolve})
+ let releaseReward!:()=>void
+ const rewardWait=new Promise<void>(resolve=>{releaseReward=resolve})
  let seen=false,markCalls=0,signCalls=0,pinCalls=0,discovered=false,unlocked=false,secretReads=0,reminders=true,reminderFails=false,newNotice=false
  let progressCalls=0,discoverCalls=0,releaseOldProgress:()=>void=()=>{},oldProgressReleased=false
  let updatedPassword:unknown
@@ -51,7 +53,7 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
   if(path==='/rest/v1/rpc/set_reminder_preference'){if(reminderFails)return json({message:'unavailable'},503);reminders=req.postDataJSON().p_enabled as boolean;return json(null)}
   if(path==='/rest/v1/rpc/secret_progress'){progressCalls++;if(progressCalls===1){await oldProgress;oldProgressReleased=true;return json([{discovered:false,completed:0,unlocked:false}])}return json([{discovered,completed:unlocked?30:2,unlocked}])}
   if(path==='/rest/v1/rpc/discover_secret'){discoverCalls++;discovered=true;return json(null)}
-  if(path==='/rest/v1/rpc/read_secret_reward'){secretReads++;return json('Contenido de prueba')}
+  if(path==='/rest/v1/rpc/read_secret_reward'){secretReads++;if(secretReads===1){await rewardWait;return json('Respuesta anterior')}return json('Contenido de prueba')}
   if(path==='/rest/v1/rpc/verify_recipient_pin'){pinCalls++;if(audit&&pinCalls===1)await hold;return json(pinCalls===1?'invalid':'ok')}
   if(path==='/rest/v1/rpc/get_experience_progress')return json(2)
   if(path==='/rest/v1/rpc/get_coupon_states')return json([{coupon_id:4,state:'completed',already_completed:true},{coupon_id:1,state:'confirmed',already_completed:false},{coupon_id:2,state:'rescheduled',already_completed:false},{coupon_id:3,state:committed?'requested':'available',already_completed:false}])
@@ -175,7 +177,17 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.getByRole('dialog').getByRole('button',{name:'Cerrar'}).click()
  unlocked=true
  await page.getByRole('button',{name:'Una pequeña estrella'}).click()
- await expect(page.getByRole('dialog')).toContainText('Contenido de prueba');expect(secretReads).toBe(1);expect(discoverCalls).toBe(1)
+ await expect(page.getByRole('dialog')).toContainText('Preparando este momento')
+ await expect.poll(()=>secretReads).toBe(1)
+ await page.keyboard.press('Escape')
+ await expect(page.getByRole('dialog')).toHaveCount(0)
+ await page.getByRole('button',{name:'Una pequeña estrella'}).click()
+ await expect(page.getByRole('dialog')).toContainText('Contenido de prueba')
+ releaseReward()
+ await expect(page.getByRole('dialog')).not.toContainText('Respuesta anterior')
+ await expect(page.locator('.secret-content')).toHaveCSS('opacity','1')
+ await capture('secret-open')
+ expect(secretReads).toBe(2);expect(discoverCalls).toBe(1)
  await page.getByRole('dialog').getByRole('button',{name:'Cerrar'}).click()
  await expect(page.getByRole('progressbar',{name:'2 de 30 experiencias completadas'})).toHaveAttribute('value','2')
  await expect(page.getByRole('button',{name:/Próxima cita.*Una cita de película/})).toBeVisible()

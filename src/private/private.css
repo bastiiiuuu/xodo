@@ -80,3 +80,29 @@ dialog.media-viewer{position:fixed;inset:0;margin:auto;color:#f8e9ff}dialog.medi
 .obverse .artwork-image{width:min(100%,204px);height:204px;object-fit:contain;align-self:center;border-radius:18px}
 .private .portrait-choice{display:flex;align-items:center;gap:12px;padding:18px;background:#c9a4ff15;border-radius:16px}
 .private .portrait-choice input{width:22px;flex-shrink:0;accent-color:#f49ac2}
+
+/* Sello del momento 031 */
+.secret-dialog div.secret-gold{
+ position:relative;display:grid;place-items:center;width:66px;height:66px;margin:22px auto;
+ border-radius:50%;border:1px solid #ebcb9666;outline:1px solid #ebcb9633;outline-offset:4px;
+ background:radial-gradient(circle,#bf863c38,transparent 68%);
+ box-shadow:0 0 36px #daa24c26,inset 0 0 12px #ffdc940f;
+ font-size:34px;text-shadow:0 0 14px #f0af4e88
+}
+.secret-dialog div.secret-gold::before{
+ content:"";position:absolute;inset:-9px;border-radius:50%;
+ background:repeating-conic-gradient(#ffde99 0deg 1deg,transparent 1deg 15deg);
+ mask-image:radial-gradient(circle,transparent 62%,black 63%)
+}
+.secret-dialog div.secret-gold::after{
+ content:"";position:absolute;inset:7px;border:1px solid #f5d39788;transform:rotate(45deg)
+}
+.secret-dialog h2{text-wrap:balance}
+.secret-dialog progress{appearance:none;height:5px;border:0;border-radius:6px;background:#48392e;overflow:hidden}
+.secret-dialog progress::-webkit-progress-bar{background:#48392e}
+.secret-dialog progress::-webkit-progress-value{background:linear-gradient(90deg,#c38a45,#ffefbb)}
+.secret-dialog progress::-moz-progress-bar{background:#ffefbb}
+@media(prefers-reduced-motion:no-preference){
+ .secret-dialog[data-unlocked=true] div.secret-gold::after{animation:unseal 850ms cubic-bezier(.18,.8,.2,1) both}
+ @keyframes unseal{from{transform:rotate(-45deg) scale(.62);opacity:0}to{transform:rotate(45deg);opacity:1}}
+}

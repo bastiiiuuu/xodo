@@ -4,10 +4,13 @@ type Progress={discovered:boolean;completed:number;unlocked:boolean}
 export function SecretMoment({client,count}:{client:SupabaseClient;count:number|null}){
  const [progress,setProgress]=useState<Progress|null>(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[content,setContent]=useState<string|null>(null)
  const revision=useRef(0)
- const refresh=useCallback(async()=>{
-  const result=await client.rpc('secret_progress')
+ const refresh=useCallback(async(signal?:AbortSignal)=>{
+  const query=client.rpc('secret_progress')
+  const result=await (signal?query.abortSignal(signal):query)
   if(result.error||!Array.isArray(result.data)||!result.data[0])throw new Error('unavailable')
-  return result.data[0] as Progress
+  const state=result.data[0] as Progress
+  if(state.unlocked&&(!state.discovered||state.completed!==30))throw new Error('inconsistent progress')
+  return state
  },[client])
  useEffect(()=>{
   const revisionRef=revision
@@ -15,17 +18,39 @@ export function SecretMoment({client,count}:{client:SupabaseClient;count:number|
   queueMicrotask(()=>{void refresh().then(value=>{if(epoch===revision.current)setProgress(value)}).catch(()=>{})})
   return()=>{revisionRef.current++}
  },[refresh,count])
- async function discover(){
-  revision.current++
-  setBusy(true);setError('');setContent(null)
-  try{
-   if(!progress?.discovered){const result=await client.rpc('discover_secret');if(result.error)throw result.error}
-   const current=await refresh();setProgress(current);setOpen(true)
-   if(current.unlocked){const result=await client.rpc('read_secret_reward');if(result.error)throw result.error;setContent(typeof result.data==='string'?result.data:null)}
-  }catch{setError('No se pudo abrir este momento. Inténtalo nuevamente.');setOpen(true)}
-  finally{setBusy(false)}
+ const request=useRef<AbortController|null>(null)
+ useEffect(()=>()=>request.current?.abort(),[])
+ function close(){
+  request.current?.abort()
+  request.current=null
+  setOpen(false);setContent(null);setError('');setBusy(false)
  }
- return <><button className="secret-star" aria-label="Una pequeña estrella" title="Una pequeña estrella" disabled={busy} onClick={()=>void discover()}>✦</button>{open&&<SecretDialog progress={progress} content={content} error={error} busy={busy} onClose={()=>{setOpen(false);setContent(null);setError('')}}/>}</>
+ async function discover(){
+  if(request.current)return
+  revision.current++
+  const controller=new AbortController()
+  request.current=controller
+  const {signal}=controller
+  setOpen(true);setBusy(true);setError('');setContent(null)
+  try{
+   if(!progress?.discovered){
+    const result=await client.rpc('discover_secret').abortSignal(signal)
+    if(result.error)throw result.error
+   }
+   if(signal.aborted)return
+   const current=await refresh(signal)
+   if(signal.aborted)return
+   setProgress(current)
+   if(current.discovered&&current.completed===30&&current.unlocked){
+    const result=await client.rpc('read_secret_reward').abortSignal(signal)
+    if(signal.aborted)return
+    if(result.error)throw result.error
+    setContent(typeof result.data==='string'?result.data:null)
+   }
+  }catch{if(!signal.aborted)setError('No se pudo abrir este momento. Inténtalo nuevamente.')}
+  finally{if(!signal.aborted){request.current=null;setBusy(false)}}
+ }
+ return <><button className="secret-star" aria-label="Una pequeña estrella" title="Una pequeña estrella" aria-busy={busy} onClick={()=>void discover()}>✦</button>{open&&<SecretDialog progress={progress} content={content} error={error} busy={busy} onClose={close}/>}</>
 }
 function SecretDialog({progress,content,error,busy,onClose}:{progress:Progress|null;content:string|null;error:string;busy:boolean;onClose:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null)

@@ -45,3 +45,7 @@ En 360 × 800, Chromium y WebKit pasaron los cuatro escenarios de `tests/e2e/tou
 ## Estados de canje
 
 En Chromium y WebKit con datos simulados se comprobaron los sellos de disponible, confirmado, cambio pendiente y completado, y el cambio a solicitado tras reintentar una solicitud. Solo el disponible ofreció elegir fecha. La captura de WebKit del cupón 004 mostró el sello completo con margen y el icono de giro separado. La descripción abreviada de esa prueba pertenece al catálogo simulado.
+
+## Cupón 031
+
+Se inspeccionó el sello dorado sobre obsidiana en Chromium a 428 × 926 con 2 de 30 experiencias y en WebKit a 360 × 800 con el regalo simulado. El texto y el cierre caben en pantalla. El recorrido comprueba que no se solicita el contenido mientras está bloqueado, cierra durante una lectura pendiente y vuelve a abrir con una lectura nueva. La captura del regalo espera a la opacidad final. Estos datos son sintéticos.
