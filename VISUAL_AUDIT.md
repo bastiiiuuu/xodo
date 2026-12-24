@@ -67,3 +67,5 @@ Se sustituyó la cabaña repetida por doce ilustraciones originales. Se revisaro
 En la muestra pública local, el propietario informó de un área de 428 × 821 píxeles CSS, mediana de 17,0 ms y percentil 95 de 17,0 ms durante la introducción. La prueba recoge 180 intervalos entre callbacks de requestAnimationFrame. La mediana equivale a unos 59 intervalos por segundo en esta pasada. No mide la presentación de cada cuadro en pantalla. El modelo exacto y la versión de iOS no se han confirmado.
 
 Se añadió 428 × 821 al conjunto de tamaños, conservando 428 × 926. Pasaron ambos recorridos adicionales de Playwright con datos simulados. Se inspeccionaron las 19 vistas por motor en las dos hojas de contacto. Se comprobó que el botón del reverso admite interacción y que no aparece desbordamiento horizontal. Estas capturas no proceden del teléfono.
+
+El propietario confirmó en el mismo iPhone que el desplazamiento en ambos sentidos, la entrada al catálogo, el giro del cupón y la vuelta al anverso funcionaron con fluidez y sin recortes en la muestra pública.

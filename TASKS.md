@@ -283,3 +283,6 @@ Las diez pruebas privadas de Playwright pasaron en Chromium y WebKit con API sim
 
 - [x] [GitHub Actions, 78b57f5](https://github.com/bastiiiuuu/xodo/actions/runs/51503295554/job/159166835214) inició Auth, Postgres y Storage en un runner desechable, aplicó las migraciones y cargó el catálogo. Chromium recorrió la invitación y el PIN. Se probaron los permisos de las fotos pendientes y publicadas y la firma por lotes. El trabajo eliminó su instancia temporal. Se ejecuta en PR y por solicitud manual.
 - [ ] Confirmar primer acceso real y selección de fotos desde los dispositivos físicos.
+
+- [x] iPhone físico, muestra pública a 428 × 821. El propietario confirmó desplazamiento reversible, acceso al catálogo y giro de ida y vuelta sin recortes. Mediana y P95 de 17,0 ms.
+- [ ] Tablet Samsung y funciones privadas de iPhone, incluida entrega de avisos con el dispositivo bloqueado.
