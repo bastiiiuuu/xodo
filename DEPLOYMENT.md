@@ -44,3 +44,13 @@ La carpeta supabase/operations/push contiene una opción de ejecución con Node 
 4. Tras validar el envío y eliminar los datos de prueba, activar una sola instancia mediante systemctl enable --now xodo-push.timer. Revisar systemctl list-timers xodo-push.timer y el panel administrativo. Para detener futuras ejecuciones usar systemctl disable --now xodo-push.timer. Si hay errores, revisar la función y la cola sin imprimir secretos ni repetir manualmente envíos aceptados.
 
 La tarea reserva como máximo cinco avisos por minuto. Las reprogramaciones de los intentos son responsabilidad de la cola SQL. El proceso rechaza redirecciones, termina a los 25 segundos de espera HTTP y nunca registra la respuesta del proveedor.
+
+## Prueba visual en una red local de confianza
+
+En el PC, desde la carpeta del proyecto, usa `node scripts/device-preview.mjs` para la prueba en el propio equipo. Para habilitar el acceso desde el teléfono en la misma red privada, agrega como único argumento la dirección IPv4 privada del PC que muestra `ipconfig`. El proceso muestra la URL con puerto 4189. Cualquier equipo con acceso a esa dirección podrá ver la muestra pública mientras esté activa. Detén la prueba con Ctrl+C. No abras puertos del router.
+
+El proceso compila en una carpeta temporal, desactiva la beta privada, el registro del service worker y las notificaciones. Usa HTTP para la revisión visual. No introduzcas credenciales. La instalación y los avisos requieren una prueba separada en un origen HTTPS autorizado.
+
+1. En Safari del iPhone y en Chrome de la tablet, abre la URL, entra en la vista previa y pulsa Medir introducción. Deja la pantalla activa y quieta.
+2. Anota el modelo, sistema, navegador, orientación, dimensiones, mediana y P95 de tres pasadas. P95 es el intervalo que no superan el 95 % de las muestras. Las cifras describen llamadas del navegador y no garantizan la frecuencia de presentación física.
+3. Desliza manualmente en ambas direcciones. Comprueba las fotos, el brillo y el giro de los cupones. Repite en horizontal y con movimiento reducido. El medidor respeta esta preferencia.
