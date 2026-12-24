@@ -12,10 +12,12 @@ class ImagePreparationError extends Error {}
 async function prepareImage(file:File):Promise<Blob>{
  if(!allowed.includes(file.type)&&!(file.type===''&&/\.(heic|heif)$/i.test(file.name)))throw new ImagePreparationError('Usa imágenes JPEG, PNG, WebP, HEIC o HEIF.')
  if(file.size>maxInput)throw new ImagePreparationError('La imagen original supera 20 MB.')
- let bitmap:ImageBitmap
- try{bitmap=await createImageBitmap(file,{imageOrientation:'from-image'})}
- catch{throw new ImagePreparationError('El dispositivo no pudo abrir esta imagen. Prueba a convertirla a JPEG o PNG.')}
+ const bitmap=new Image()
+ const url=URL.createObjectURL(file)
  try{
+  bitmap.src=url
+  try{await bitmap.decode()}
+  catch{throw new ImagePreparationError('El dispositivo no pudo abrir esta imagen. Prueba a convertirla a JPEG o PNG.')}
   if(bitmap.width*bitmap.height>60_000_000)throw new ImagePreparationError('La imagen tiene demasiados píxeles.')
   const scale=Math.min(1,2000/Math.max(bitmap.width,bitmap.height))
   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
@@ -24,7 +26,7 @@ async function prepareImage(file:File):Promise<Blob>{
   const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',.85))
   if(!blob||blob.size>maxOutput)throw new Error('No se pudo reducir la imagen a 6 MB.')
   return blob
- }finally{bitmap.close()}
+ }finally{bitmap.removeAttribute('src');URL.revokeObjectURL(url)}
 }
 async function hashBlob(blob:Blob){const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}
 export function MediaManager({client,role,userId,coupons,galleryFilter,setGalleryFilter,onArtwork}:{onArtwork:(value:Artwork)=>void;galleryFilter:string;setGalleryFilter:(value:string)=>void;client:SupabaseClient;role:'admin'|'recipient';userId:string;coupons:{id:number;name:string}[]}){

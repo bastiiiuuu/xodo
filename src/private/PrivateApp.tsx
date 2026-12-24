@@ -30,7 +30,44 @@ type Request = {id:string; coupon_id:number; status:string; scheduled_for:string
 type Notification = {id:string; kind:string; created_at:string; read_at:string|null}
 const labels:Record<string,string>={requested:'Solicitado',confirmed:'Confirmado',rescheduled:'Cambio pendiente',cancelled:'Cancelado',completed:'Completado',request:'Nueva solicitud',confirmed_notice:'Cita confirmada',reschedule_proposed:'Nueva propuesta de fecha',reschedule_accepted:'Propuesta aceptada',reschedule_declined:'Propuesta rechazada',secret_unlocked:'Momento secreto desbloqueado',reminder_24h:'Recordatorio: falta un día',reminder_2h:'Recordatorio: faltan dos horas',album_photo:'Nueva fotografía de una experiencia'}
 
-export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClose:()=>void;invitationToken:string|null;onInvitationConsumed:()=>void}) {
+type PrivateProps={onClose:()=>void;invitationToken:string|null;onInvitationConsumed:()=>void}
+const exitKey='xodo:signout-pending'
+function pendingExit(){
+ try{return localStorage.getItem(exitKey)==='1'}catch{return false}
+}
+export function PrivateApp(props:PrivateProps){
+ const {onClose}=props
+ const [exit,setExit]=useState<'open'|'pending'|'sending'>(()=>pendingExit()?'pending':'open')
+ useEffect(()=>{
+  function changed(event:StorageEvent){
+   if(event.key!==exitKey)return
+   if(event.newValue==='1')setExit('pending')
+   else if(event.oldValue==='1')onClose()
+  }
+  window.addEventListener('storage',changed)
+  return()=>window.removeEventListener('storage',changed)
+ },[onClose])
+ async function signOut(){
+  setExit('sending')
+  try{localStorage.setItem(exitKey,'1')}catch{/* Session storage may be disabled. */}
+  try{
+   const result=await supabase?.auth.signOut()
+   if(!result||result.error){setExit('pending');return}
+  }catch{setExit('pending');return}
+  try{localStorage.removeItem(exitKey)}catch{/* Storage unavailable. */}
+  props.onInvitationConsumed()
+  onClose()
+ }
+ if(exit==='open')return <PrivateSession {...props} signOut={signOut}/>
+ return <main className="private"><section className="private-inner">
+  {exit==='sending'?<p role="status">Cerrando sesión…</p>:<>
+   <h1>Cierre pendiente</h1>
+   <p role="alert">El contenido está oculto. La sesión puede seguir activa. Comprueba tu conexión y vuelve a intentarlo antes de compartir el dispositivo.</p>
+   <button className="primary" onClick={()=>void signOut()}>Reintentar cierre</button>
+  </>}
+ </section></main>
+}
+function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:PrivateProps & {signOut:()=>Promise<void>}){
  const [user,setUser]=useState<User|null>(null)
  const [role,setRole]=useState<Role|null>(null)
  const [pinUnlockedFor,setPinUnlockedFor]=useState<string|null>(null)
@@ -152,7 +189,6 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
    setPassword('');if(failure){setError('No pudimos iniciar sesión. Revisa tus datos e inténtalo de nuevo.');setBusy(false)}
   }catch{setPassword('');setError('No pudimos iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.');setBusy(false)}
  }
- async function signOut(){if(client)await client.auth.signOut();setUser(null);setRole(null);setPinUnlockedFor(null);setCoupons([]);setRequests([]);setNotifications([]);setProgress(null);setStates([]);setArtwork({coupons:{}});setPortrait(false);setSecret('');onClose()}
  async function perform(name:string,args:Record<string,unknown>,success:string){
   if(!client||operationInFlight.current)return false
   operationInFlight.current=true;setError('');setMessage('');setBusy(true)

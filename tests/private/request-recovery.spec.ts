@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test'
 test('tras una respuesta perdida y recarga consulta el estado confirmado por servidor',async({page})=>{
+ // Two full sign-ins and a failed network request can exceed 30s on WebKit.
+ test.setTimeout(60000)
  const user={id:'00000000-0000-4000-8000-000000000002',aud:'authenticated',role:'authenticated',email:'damari@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url'),token=`${enc({alg:'none'})}.${enc({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
  let committed=false,calls=0

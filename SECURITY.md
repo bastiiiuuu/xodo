@@ -41,3 +41,7 @@ El HTML compilado incluye una política CSP y omite el encabezado Referer. Las f
 La interfaz de la destinataria vuelve al PIN tras cinco minutos con el documento oculto o al recibir pagehide. Al regresar se comprueba también la hora por si el navegador suspendió los temporizadores. El bloqueo desmonta la interfaz privada y puede descartar cambios de formularios sin guardar. La sesión de Supabase sigue activa y los enlaces firmados conservan su vencimiento. Para terminar la sesión se debe usar Salir. El bloqueo no garantiza que el sistema operativo oculte las miniaturas de aplicaciones recientes.
 
 Se simuló el regreso tras diez segundos y tras más de cinco minutos en Chromium y WebKit, incluido el desbloqueo posterior con PIN. Falta validar suspensión y restauración reales en ambos teléfonos.
+
+## Cierre interrumpido
+
+Salir desmonta la vista privada antes de esperar la respuesta de Supabase. Si el cierre falla, Xodó avisa de que la sesión puede seguir activa y permite reintentar. Cuando el almacenamiento local está disponible, la marca xodo:signout-pending conserva ese aviso al volver a entrar y lo comunica a las otras pestañas abiertas. Contiene únicamente el indicador 1. La marca no revoca la sesión ni sustituye la autorización del servidor. Si el navegador bloquea el almacenamiento, el aviso puede perderse al recargar.
