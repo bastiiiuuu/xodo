@@ -49,3 +49,5 @@ La biblioteca solicita enlaces de 60 segundos por grupos de hasta 50 rutas publi
 En la [ejecución aislada de Supabase](https://github.com/bastiiiuuu/xodo/actions/runs/51504109331/job/159169524195) pasaron las seis pruebas SQL de álbum, avatar, PIN y medios, cola push, recordatorios y permisos. El registro confirma la reversión y limpieza de la instancia. La entrega a un proveedor externo queda fuera del alcance de esa prueba.
 
 Con la beta push habilitada, la vista de Safari móvil explica cómo [añadir Xodó a la pantalla de inicio](https://support.apple.com/es-es/guide/iphone/iphea86e5236/27/ios/27). Se verificaron tres escenarios simulados en Chromium, incluidos el navegador de iPhone sin petición de permisos y la app instalada con registro voluntario. La entrega física permanece pendiente.
+
+El primer ensayo físico de la introducción pública en iPhone dio 17,0 ms de mediana y P95 a 428 × 821. Sigue pendiente validar el acceso privado, los avisos reales y la tablet Samsung. La medición de Safari no acredita las pruebas privadas ni la instalación PWA.

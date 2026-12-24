@@ -61,3 +61,9 @@ Con `npx playwright test -c playwright.device.config.ts --workers=1` y 180 inter
 ## Marcos de invierno
 
 Se sustituyó la cabaña repetida por doce ilustraciones originales. Se revisaron las tres escenas a 360 × 800 en WebKit. [Muestra del segundo grupo](docs/preview/story-winter.jpg). Chromium y WebKit verificaron doce dibujos distintos y al menos un 95 % visible de cada marco en su escena. La prueba privada en Chromium mostró una fotografía autorizada simulada y once ilustraciones. Las medianas de escritorio se mantuvieron en 16,7 ms y 29 ms respectivamente.
+
+## Primera medición comunicada desde un iPhone
+
+En la muestra pública local, el propietario informó de un área de 428 × 821 píxeles CSS, mediana de 17,0 ms y percentil 95 de 17,0 ms durante la introducción. La prueba recoge 180 intervalos entre callbacks de requestAnimationFrame. La mediana equivale a unos 59 intervalos por segundo en esta pasada. No mide la presentación de cada cuadro en pantalla. El modelo exacto y la versión de iOS no se han confirmado.
+
+Se añadió 428 × 821 al conjunto de tamaños, conservando 428 × 926. Pasaron ambos recorridos adicionales de Playwright con datos simulados. Se inspeccionaron las 19 vistas por motor en las dos hojas de contacto. Se comprobó que el botón del reverso admite interacción y que no aparece desbordamiento horizontal. Estas capturas no proceden del teléfono.

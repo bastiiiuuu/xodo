@@ -9,7 +9,7 @@ const browser=await chromium.launch()
 try{
  const page=await browser.newPage({viewport:{width:850,height:820}})
  for(const dir of await readdir('test-results')){
-  const key=dir.match(/(webkit|chromium)-\d+$/)?.[0]
+  const key=dir.match(/(webkit|chromium)-\d+(?:x\d+)?$/)?.[0]
   if(!key)continue
   const dest=join(output,key)
   await mkdir(dest,{recursive:true})
