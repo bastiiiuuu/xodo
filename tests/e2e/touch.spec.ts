@@ -11,6 +11,8 @@ for(const reducedMotion of ['reduce','no-preference'] as const){
   const card=page.locator('.foil').first()
   const front=card.locator('.obverse')
   const back=card.locator('.reverse')
+  // WebKit can synthesize mouse movement under the last tap while scrolling.
+  await page.mouse.move(1,1)
   await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
   const light=()=>front.evaluate(el=>getComputedStyle(el).backgroundImage)
   const initial=await light()
