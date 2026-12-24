@@ -1,0 +1,51 @@
+section .coupon-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,272px),1fr));gap:24px}
+.foil {--ink:#624584;perspective:1200px;min-width:0;max-width:410px;width:100%;justify-self:center}
+.foil[data-category="Aventuras"]{--ink:#256270}
+.foil[data-category="En casa"]{--ink:#874960}
+.foil[data-category="Cariño"]{--ink:#903762}
+.foil[data-category="Detalles"]{--ink:#98674c}
+.tilt,.rotor {height:100%;transform-style:preserve-3d}
+.tilt {transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));transition:transform 150ms ease-out}
+.rotor {display:grid;transition:transform 740ms cubic-bezier(.65,0,.26,1)}
+.foil[data-back=true] .rotor {transform:rotateY(180deg) scale(1.025)}
+.plate {
+  grid-area:1/1;position:relative;display:flex;flex-direction:column;justify-content:space-between;
+  width:100%;min-width:0;min-height:410px;padding:20px;gap:12px;overflow-wrap:anywhere;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:25px;border:2px solid transparent;text-align:left;color:#f8e9ff;
+  background:radial-gradient(ellipse at var(--lx,28%) var(--ly,18%),#fff3,transparent 42%) padding-box,
+    linear-gradient(155deg,var(--ink),#211333 65%,#140d20) padding-box,
+    conic-gradient(from 30deg at var(--lx,28%) var(--ly,18%),#ebcb96,#c9a4ff,#71cfe5,#fff,#f49ac2,#735592,#ebcb96) border-box;
+  box-shadow:inset 0 1px 12px #fff3,0 18px 32px #08060f66;font-size:15px;line-height:1.45;
+}
+.plate::after {content:'';position:absolute;inset:5px;border:1px solid #fff3;border-radius:20px;pointer-events:none;
+ background:linear-gradient(115deg,transparent 38%,#99edff20,#f49ac226,#ebcb9624,transparent 62%) var(--lx,20%) 50% / 240% 100%}
+.plate[inert]{pointer-events:none}
+.plate strong {font:600 26px/1.12 'Playfair Display',serif;text-wrap:balance}
+.plate .serial,.seal {display:flex;align-items:center;justify-content:space-between;width:100%;color:#fff;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.seal {padding-top:15px;border-top:1px dashed #fff5;color:#ebcb96}
+.seal[data-done=true]{color:#abf7dc}
+.cameo {display:grid;place-items:center;flex:1;width:100%;filter:drop-shadow(0 9px 10px #10062066)}
+.cameo>span {width:min(100%,204px);aspect-ratio:1;background-repeat:no-repeat;mask-image:radial-gradient(ellipse,#000 62%,#000d 74%,transparent 88%),linear-gradient(90deg,transparent,#000 5% 95%,transparent),linear-gradient(transparent,#000 5% 95%,transparent);mask-composite:intersect}
+.plate.reverse {transform:rotateY(180deg);font-size:14px;line-height:1.45}
+.reverse .serial {min-height:44px;background:none;border:0;padding:0}
+.foil :focus-visible {outline:3px solid #ebcb96;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.foil .tilt{transform:none}.foil .rotor{transition:none}}
+.plate::before {
+  content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:repeating-linear-gradient(128deg,#fff2 0 1px,transparent 1px 4px),
+    linear-gradient(120deg,transparent 31%,#95f6ff66 42%,#f6bdff77 51%,#ffdc9666 58%,transparent 69%) var(--lx,0%) 50%/240% 100%;
+  mask-image:radial-gradient(ellipse at var(--lx,0%) var(--ly,0%),black,transparent 61%);
+  mix-blend-mode:screen;opacity:.45;transition:opacity 180ms ease-out
+}
+.foil:is(:hover,:focus-within,:active) .plate::before {opacity:.95}
+.foil[data-back=true] .plate.reverse::after {background-position:calc(100% - var(--lx,20%)) center}
+@media(prefers-reduced-motion:no-preference){
+  .foil[data-back=false] .seal[data-done=true] {animation:stamp .42s ease-out both}
+  @keyframes stamp {from{opacity:0;transform:scale(1.15) rotate(-5deg)} 70%{opacity:1;transform:scale(.97)} to{transform:none}}
+}
+/* WebKit may paint the mirrored back despite backface-visibility. Switch
+   visibility when the two faces are edge-on, including reverse playback. */
+.plate {transition:opacity 0s linear 350ms}
+.plate[inert] {opacity:0}
+@media(prefers-reduced-motion:reduce){.plate{transition:none}}

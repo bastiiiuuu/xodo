@@ -1,0 +1,66 @@
+import {CouponArt} from './art/CouponArt'
+import {useLayoutEffect, useRef, useState, type PointerEvent} from 'react'
+import {RotateCw} from 'lucide-react'
+import {notice} from './coupons'
+import './foil.css'
+
+type Props = {
+  coupon: {id:number; name:string; category:string; experience:string}
+  hours:number
+  status:string
+  unlimited:boolean
+  completed?:boolean
+  preview?:boolean
+  memories?:()=>void
+  choose?:()=>void
+}
+
+function reflect(event:PointerEvent<HTMLElement>) {
+  const node = event.currentTarget
+  const box = node.getBoundingClientRect()
+  const x = (event.clientX-box.left)/box.width
+  const y = (event.clientY-box.top)/box.height
+  node.style.setProperty('--lx', x*100+'%')
+  node.style.setProperty('--ly', y*100+'%')
+  node.style.setProperty('--pitch', (0.5-y)*9+'deg')
+  node.style.setProperty('--yaw', (x-0.5)*10+'deg')
+}
+function reset(event:PointerEvent<HTMLElement>) {
+  for (const key of ['--lx','--ly','--pitch','--yaw']) event.currentTarget.style.removeProperty(key)
+}
+
+export function FoilCoupon({coupon:c,hours,status,unlimited,completed,preview,choose,memories}:Props) {
+  const [back,setBack] = useState(false)
+  const frontButton = useRef<HTMLButtonElement>(null)
+  const returnButton = useRef<HTMLButtonElement>(null)
+  const changing = useRef(false)
+  function turn(value:boolean) { changing.current=true; setBack(value) }
+  useLayoutEffect(()=>{
+    if(changing.current) (back?returnButton:frontButton).current?.focus({preventScroll:true})
+    changing.current=false
+  },[back])
+  const serial = 'Nº '+String(c.id).padStart(3,'0')
+  return <article className="foil" data-category={c.category} data-back={back}
+    onPointerDown={reflect} onPointerMove={reflect} onPointerLeave={reset} onPointerCancel={reset}
+    onPointerUp={e=>{if(e.pointerType!=='mouse')reset(e)}}
+    onKeyDown={e=>{if(back && e.key==='Escape')turn(false)}}>
+    <div className="tilt"><div className="rotor">
+      <button className="plate obverse" ref={frontButton} inert={back} aria-hidden={back} onClick={()=>turn(true)}>
+        <span className="serial">{serial}<span>{c.category}</span></span>
+        <CouponArt id={c.id}/>
+        <strong>{c.name}</strong><span>{c.experience}</span>
+        <span className="seal" data-done={!!completed}>{status}<RotateCw size={18}/></span>
+      </button>
+      <section className="plate reverse" aria-label={'Detalles de '+c.name} inert={!back} aria-hidden={!back}>
+        <button ref={returnButton} onClick={()=>turn(false)} className="serial">{serial} · Volver <RotateCw size={18}/></button>
+        <strong>{c.name}</strong><span>{c.experience}</span>
+        <b>{notice(hours)} · {status}</b>
+        <span>Desde el 1 de enero de 2027, sin vencimiento. Elegimos juntos según nuestro tiempo, presupuesto y ganas. Podemos reprogramar.</span>
+        {unlimited&&<span>Los abrazos son ilimitados. {completed&&'Ya cuentan en nuestro progreso.'}</span>}
+        {preview&&<span>Vista previa: las solicitudes todavía no están habilitadas.</span>}
+        {completed&&memories&&<button className="secondary" onClick={memories}>Ver recuerdos de este momento</button>}
+        {choose&&<button className="primary" onClick={()=>{turn(false);choose()}}>Elegir fecha</button>}
+      </section>
+    </div></div>
+  </article>
+}
