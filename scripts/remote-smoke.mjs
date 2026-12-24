@@ -8,6 +8,15 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {chromium} from '@playwright/test'
 import {createServer} from 'vite'
+const isolated=process.argv.includes('--local-ci')
+if(isolated){
+ if(process.env.GITHUB_ACTIONS!=='true'||process.platform!=='linux')throw Error('Expected a disposable Linux runner')
+ const local=JSON.parse(execFileSync('npx',['--yes','supabase@3.8.0','status','-o','json'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}))
+ if(local.API_URL!=='http://127.0.0.1:54321'||!local.ANON_KEY||!local.SERVICE_ROLE_KEY)throw Error('Local Supabase unavailable')
+ process.env.XODO_TEST_URL=local.API_URL
+ process.env.XODO_TEST_ANON=local.ANON_KEY
+ process.env.XODO_TEST_SERVICE=local.SERVICE_ROLE_KEY
+}
 const {XODO_TEST_URL:url,XODO_TEST_ANON:anon,XODO_TEST_SERVICE:service}=process.env
 if(!url||!anon||!service)throw new Error('Missing test environment')
 const options={auth:{persistSession:false,autoRefreshToken:false}}
@@ -16,6 +25,10 @@ const users=[],suffix=randomUUID(),password=randomBytes(24).toString('base64url'
 let objectPath='',assetId='',browser,server,pinCreated=false
 const check=(result,label)=>{if(result.error)throw new Error(`${label}: ${result.error.message}`);return result.data}
 function runSql(sql){
+ if(isolated){
+  execFileSync('docker',['exec','-i','supabase_db_xodo-ci','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:sql,stdio:['pipe','ignore','inherit']})
+  return
+ }
  const tempDir=mkdtempSync(join(tmpdir(),'xodo-smoke-'))
  try{
   const file=join(tempDir,'fixture.sql')
