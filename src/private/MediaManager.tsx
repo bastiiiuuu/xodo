@@ -1,5 +1,5 @@
 import {selectArtwork,type Artwork} from './selectArtwork'
-import {useCallback,useEffect,useRef,useState,type ChangeEvent} from 'react'
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,type ChangeEvent} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {formatSantiago} from './dates'
 
@@ -75,7 +75,7 @@ export function MediaManager({client,role,userId,coupons,galleryFilter,setGaller
    renewTimer.current=window.setTimeout(()=>void refreshLibrary(),50000)
   }
  },[client,role,onArtwork])
- useEffect(()=>{
+ useLayoutEffect(()=>{
   mounted.current=true;let active=true;const version=refreshVersion
   const onVisible=()=>{if(document.visibilityState==='visible')void refresh()}
   document.addEventListener('visibilitychange',onVisible)
@@ -93,19 +93,23 @@ export function MediaManager({client,role,userId,coupons,galleryFilter,setGaller
   for(const [index,file] of files.entries()){
    if(!mounted.current)return
    try{
-    if(files.length>1)setStatus('Procesando imagen '+(index+1)+' de '+files.length+'…')
+    const stage=(verb:string)=>setStatus(verb+' imagen '+(index+1)+' de '+files.length+'…')
+    stage('Procesando')
     const blob=await prepareImage(file);const hash=await hashBlob(blob)
     if(!mounted.current)return
     if(reserved.has(hash)){duplicates++;continue}
+    stage('Reservando')
     const reservation=await client.rpc('reserve_media',{p_section:section,p_coupon_id:section==='album'||section==='coupon'?Number(coupon):null,p_mime:'image/jpeg',p_size:blob.size,p_hash:hash,p_caption:''})
     if(reservation.error?.code==='23505'){reserved.add(hash);duplicates++;continue}
     if(reservation.error||!reservation.data)throw new ImagePreparationError('No se pudo reservar una imagen. Comprueba el destino y vuelve a intentarlo.')
     reserved.add(hash)
     const asset=reservation.data as Asset
     if(!mounted.current)return
+    stage('Subiendo')
     const result=await client.storage.from('xodo-private').upload(asset.object_path,blob,{contentType:'image/jpeg',upsert:false,cacheControl:'60'})
     if(result.error)throw new ImagePreparationError('No se pudo subir una imagen. Revisa las cargas pendientes.')
     if(!mounted.current)return
+    stage('Publicando')
     const published=await client.rpc('publish_media',{p_asset_id:asset.id})
     if(published.error)throw new ImagePreparationError('La imagen quedó pendiente; aún no está publicada.')
     successes++

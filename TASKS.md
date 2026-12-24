@@ -278,3 +278,8 @@ Silencio guardado: el elemento de audio aplica la preferencia al montarse inclus
 ## Verificación de citas y carga múltiple
 
 Las diez pruebas privadas de Playwright pasaron en Chromium y WebKit con API simulada. La prueba de administración comprueba la confirmación, propuesta, aceptación, rechazo, cancelación y cierre de citas pasadas. Tras añadir progreso y detección de duplicados se repitieron las dos pruebas multimedia en cada motor. Cubren selección múltiple, misma imagen con otro nombre, conflicto de unicidad del servidor, JPEG ilegible, eliminación de metadatos y recuperación de una carga pendiente. La cámara, HEIC y la selección en dispositivos reales siguen pendientes.
+
+## Integración aislada de Supabase
+
+- [x] [GitHub Actions, 78b57f5](https://github.com/bastiiiuuu/xodo/actions/runs/51503295554/job/159166835214) inició Auth, Postgres y Storage en un runner desechable, aplicó las migraciones y cargó el catálogo. Chromium recorrió la invitación y el PIN. Se probaron los permisos de las fotos pendientes y publicadas y la firma por lotes. El trabajo eliminó su instancia temporal. Se ejecuta en PR y por solicitud manual.
+- [ ] Confirmar primer acceso real y selección de fotos desde los dispositivos físicos.
