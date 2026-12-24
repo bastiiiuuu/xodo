@@ -109,3 +109,4 @@ dialog.media-viewer{position:fixed;inset:0;margin:auto;color:#f8e9ff}dialog.medi
 .request-row:focus{outline:2px solid #ebcb96;outline-offset:4px;border-radius:14px}
 .private .notice-row button{min-height:44px}.notice-row>span{width:100%;line-height:1.6}.private #recuerdos select{min-width:0;max-width:100%;text-overflow:ellipsis}
 .private .secret-dialog .secret-finish:not(.primary):not(.secondary){display:block;margin:22px auto 0;min-height:46px;border:1px solid #ebcb9699;border-radius:24px;background:#ebcb9614;color:#ffe5b3;font-size:14px}.secret-dialog{max-height:90dvh;overscroll-behavior:contain}
+.private .login-form button.primary{width:100%;margin:6px 0 16px;border-radius:32px;background:linear-gradient(110deg,#f8e5ff,#ffdbec 55%,#f6ceaa)}.private .login-form>p{max-width:36ch;margin-inline:auto;text-align:center;text-wrap:balance}

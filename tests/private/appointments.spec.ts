@@ -36,7 +36,7 @@ test('gestiona citas y evita aceptar fechas vencidas o completar visitas futuras
  })
  await page.goto('./')
  await page.getByRole('button',{name:'Abrir mi sorpresa'}).click()
- await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await page.getByRole('button',{name:'Entrar a Xodó'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email)
  await page.getByLabel('Contraseña').fill('test-password')
  await page.getByRole('button',{name:'Entrar',exact:true}).click()

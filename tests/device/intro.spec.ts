@@ -10,7 +10,7 @@ test('mide la introducción local sin sesión ni recursos externos a '+width,asy
  const meter=page.locator('#device-measure')
  await expect(meter).toHaveCount(1)
  await expect(meter).toBeHidden()
- await expect(page.getByRole('button',{name:'Acceso de pruebas'})).toHaveCount(0)
+ await expect(page.getByRole('button',{name:'Entrar a Xodó'})).toHaveCount(0)
  await page.getByRole('button',{name:'Ver vista previa del diseño'}).click()
  await page.locator('.story-stage').waitFor()
  await page.getByRole('button',{name:'Medir introducción'}).click()

@@ -1,6 +1,29 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 type Track={id:string;object_path:string;title:string;state:'pending'|'ready';active:boolean;mime_type:string}
+async function readableAudio(file:File){
+ const url=URL.createObjectURL(file)
+ const probe=document.createElement('video')
+ try{
+  return await new Promise<boolean>(resolve=>{
+   const finish=(ok:boolean)=>{clearTimeout(timer);resolve(ok)}
+   const timer=window.setTimeout(()=>finish(false),10000)
+   probe.preload='metadata'
+   probe.muted=true
+   probe.onerror=()=>finish(false)
+   probe.onloadedmetadata=()=>finish(probe.videoWidth===0&&Number.isFinite(probe.duration)&&probe.duration>0)
+   probe.src=url
+   probe.load()
+  })
+ }finally{
+  probe.onerror=null
+  probe.onloadedmetadata=null
+  probe.removeAttribute('src')
+  probe.load()
+  URL.revokeObjectURL(url)
+ }
+}
+
 export function MusicAdmin({client,onChanged}:{client:SupabaseClient;onChanged:()=>void}){
  const [tracks,setTracks]=useState<Track[]>([]),[title,setTitle]=useState(''),[file,setFile]=useState<File|null>(null),[permitted,setPermitted]=useState(false),[busy,setBusy]=useState(false),[status,setStatus]=useState('')
  const fileInput=useRef<HTMLInputElement>(null)
@@ -14,6 +37,7 @@ export function MusicAdmin({client,onChanged}:{client:SupabaseClient;onChanged:(
   if(!['audio/mpeg','audio/mp4','audio/ogg'].includes(mime)||file.size<1||file.size>15728640){setStatus('Selecciona un MP3, M4A o OGG de hasta 15 MB.');return}
   setBusy(true)
   try{
+   if(!await readableAudio(file)){setStatus('Este navegador no pudo leer la pista de audio. Revisa el archivo y el formato.');return}
    const reservation=await client.rpc('reserve_music',{p_title:title.trim(),p_mime:mime,p_size:file.size})
    if(reservation.error||!reservation.data)throw new Error('reserve')
    const track=reservation.data as Track

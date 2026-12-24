@@ -87,3 +87,6 @@ Pasaron los cuatro recorridos de Chromium y WebKit en ambos tamaños. Se revisar
 ## Aviso real en Windows
 
 La captura aportada por el propietario muestra el aviso de Microsoft Edge en la esquina inferior derecha con el icono, el nombre de Xodó y el texto genérico completo. La tarjeta del sistema no reproduce el tipo de evento visible dentro del panel privado. El texto anterior del panel seguía indicando que el envío estaba desactivado. Se actualizó al habilitar la tarea periódica. La captura permanece fuera del repositorio.
+
+## Entrada de entrega
+Se inspeccionaron la portada, el diálogo y el inicio de sesión en WebKit a 428 × 821. La portada y el diálogo tienen una sola acción principal sin acceso a la demostración. Tras detectar que el texto de ayuda quedaba junto al botón de acceso, se amplió el botón y se separó y centró la ayuda. La comprobación de avisos en iPhone se basa en la confirmación del propietario, no en WebKit.

@@ -45,3 +45,7 @@ Se simuló el regreso tras diez segundos y tras más de cinco minutos en Chromiu
 ## Cierre interrumpido
 
 Salir desmonta la vista privada antes de esperar la respuesta de Supabase. Si el cierre falla, Xodó avisa de que la sesión puede seguir activa y permite reintentar. Cuando el almacenamiento local está disponible, la marca xodo:signout-pending conserva ese aviso al volver a entrar y lo comunica a las otras pestañas abiertas. Contiene únicamente el indicador 1. La marca no revoca la sesión ni sustituye la autorización del servidor. Si el navegador bloquea el almacenamiento, el aviso puede perderse al recargar.
+
+## Comprobación de audio al seleccionar
+
+Antes de reservar una pista, Xodó comprueba el tipo admitido, el tamaño y que el navegador pueda cargar metadatos con duración positiva y sin dimensiones de vídeo. No reproduce el archivo. Chromium y WebKit rechazaron texto etiquetado como MP3 antes de reservar almacenamiento. El caso de reintento usa metadatos simulados. Este filtro local no garantiza la integridad de todos los fotogramas ni sustituye la verificación de bytes de un cliente ajeno a la aplicación.

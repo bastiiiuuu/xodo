@@ -123,7 +123,7 @@ try{
   await page.getByRole('button',{name:'Abrir mi sorpresa'}).waitFor()
   await page.reload()
   await page.getByRole('button',{name:'Abrir mi sorpresa'}).click()
-  await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+  await page.getByRole('button',{name:'Entrar a Xodó'}).click()
   await page.getByRole('heading',{name:'Iniciar sesión'}).waitFor()
   await page.getByLabel('Correo electrónico').fill(users[1].email)
   await page.getByLabel('Contraseña').fill(replacement)

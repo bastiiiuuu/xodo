@@ -1,10 +1,12 @@
-# Xodó: entrega provisional
+# Xodó · Entrega a Damari
 
-**Todavía no está listo para entregar ni para guardar fotografías personales.** La [página pública](https://bastiiiuuu.github.io/xodo/) ofrece acceso a la interfaz privada experimental. El backend real se ha probado parcialmente, pero faltan revisiones de seguridad y pruebas en dispositivos físicos. No hay un QR definitivo.
+La [página de Xodó](https://bastiiiuuu.github.io/xodo/) usa acceso privado. El propietario confirmó la recepción de un aviso genérico en iPhone desde la aplicación instalada. Supabase registró dos imágenes en la introducción durante la prueba y luego se comprobó que la biblioteca y el almacenamiento de imágenes estaban vacíos. El diseño incluye ilustraciones propias cuando no hay fotos. La revisión adicional en tablet se aplazó hasta después del regalo.
 
-El [PR de rediseño](https://github.com/bastiiiuuu/xodo/pull/1) contiene los cambios sin publicar y capturas de la interfaz. Las ilustraciones propias se muestran por defecto. La biblioteca privada permite sustituir el arte de cada cupón y añadir un retrato. La destinataria decide si lo muestra durante la sesión. Los enlaces firmados de la biblioteca duran 60 segundos y se renuevan antes de vencer.
+Al entregar el regalo, abre el panel de administración y selecciona **Invitación privada → Crear enlace privado**. Copia el enlace de un solo uso y entrégalo personalmente junto con las instrucciones de acceso. Caduca en 24 horas. Generar otro revoca el anterior. No envíes datos de acceso al repositorio ni los incluyas en la URL. Damari abre su enlace, inicia sesión, cambia la contraseña temporal y vincula la cuenta. El PIN se introduce dentro del espacio privado.
 
-El PIN y el regalo final están configurados. El cupón 031 permanece bloqueado. Sigue pendiente el canje de la invitación de la destinataria y todavía no hay dispositivos suscritos. El bloqueo tras cinco errores se validó con datos temporales y reversión. Las tareas internas de recordatorios estaban activas. La función de despacho está configurada y programada. No hay confirmación de entrega en teléfonos reales.
+El [PR de rediseño](https://github.com/bastiiiuuu/xodo/pull/1) ya se integró. La referencia pre-dreamy-glass-2abb5f5 conserva la versión anterior. Para restaurar solo la interfaz, crear una rama desde esa referencia y revisar la compatibilidad con el servidor antes de integrar y publicar. No revertir datos ni migraciones.
+
+## Historial de verificación
 
 ## Ver la vista previa en este computador
 
@@ -60,4 +62,4 @@ Chromium recibió un mensaje sintético mediante CDP en el sw.js del build bajo 
 
 ## Prueba física de avisos y baja
 
-Microsoft Edge en Windows mostró el aviso genérico de Xodó después de registrar el navegador local. El usuario confirmó la baja. La base quedó sin suscripciones ni trabajos. La suscripción es específica del navegador y origen. En la página publicada volver a registrarse desde Notificaciones. En iPhone entrar desde el icono de pantalla de inicio. No se ha probado aún la recepción en iOS.
+Microsoft Edge en Windows mostró el aviso genérico de Xodó después de registrar el navegador local. El usuario confirmó la baja. La base quedó sin suscripciones ni trabajos. La suscripción es específica del navegador y origen. En la página publicada volver a registrarse desde Notificaciones. En iPhone entrar desde el icono de pantalla de inicio. Se confirmó después la recepción en iPhone desde el sitio publicado.
