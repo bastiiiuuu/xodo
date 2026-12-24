@@ -69,3 +69,7 @@ En la muestra pública local, el propietario informó de un área de 428 × 821 
 Se añadió 428 × 821 al conjunto de tamaños, conservando 428 × 926. Pasaron ambos recorridos adicionales de Playwright con datos simulados. Se inspeccionaron las 19 vistas por motor en las dos hojas de contacto. Se comprobó que el botón del reverso admite interacción y que no aparece desbordamiento horizontal. Estas capturas no proceden del teléfono.
 
 El propietario confirmó en el mismo iPhone que el desplazamiento en ambos sentidos, la entrada al catálogo, el giro del cupón y la vuelta al anverso funcionaron con fluidez y sin recortes en la muestra pública.
+
+## Giro de tablet con un cupón abierto
+
+En Chromium, al pasar de 800 × 1280 a 1280 × 800 con el cupón 024 abierto, el botón Volver quedó fuera del área táctil. El cambio de ancho ahora recoloca la tarjeta si mantiene el foco y sale del área útil. La prueba de ida y vuelta pasó en Chromium y WebKit. Comprueba la interactividad del centro del botón, el foco y al menos un 95 % de la tarjeta visible, sin desplazamiento automático de Playwright en las comprobaciones. Pendiente de confirmación en tablet física.

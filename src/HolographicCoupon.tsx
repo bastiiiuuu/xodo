@@ -58,6 +58,27 @@ export function HolographicCoupon({coupon:c,image,hours,status,phase,unlimited,c
     }
     changing.current=false
   },[back])
+  useLayoutEffect(()=>{
+    if(!back)return
+    const card=returnButton.current?.closest('article')
+    if(!card)return
+    let width=window.innerWidth
+    let frame=0
+    function realign(){
+      if(width===window.innerWidth)return
+      width=window.innerWidth
+      cancelAnimationFrame(frame)
+      frame=requestAnimationFrame(()=>{
+        if(!card?.contains(document.activeElement))return
+        const bounds=card.getBoundingClientRect()
+        if(bounds.top<86||bounds.bottom>window.innerHeight-104){
+          card.scrollIntoView({block:bounds.height>window.innerHeight-190?'start':'center',behavior:'instant'})
+        }
+      })
+    }
+    window.addEventListener('resize',realign)
+    return()=>{window.removeEventListener('resize',realign);cancelAnimationFrame(frame)}
+  },[back])
   const StatusIcon = phase && statusIcons[phase]
   const serial = 'Nº '+String(c.id).padStart(3,'0')
   return <article className="foil" data-category={c.category} data-phase={phase} data-back={back}
