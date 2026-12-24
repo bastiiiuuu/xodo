@@ -2,19 +2,23 @@
 
 **Todavía no está listo para entregar ni para guardar fotografías personales.** La [página pública](https://bastiiiuuu.github.io/xodo/) ofrece acceso a la interfaz privada experimental. El backend real se ha probado parcialmente, pero faltan revisiones de seguridad y pruebas en dispositivos físicos. No hay un QR definitivo.
 
+El [PR de rediseño](https://github.com/bastiiiuuu/xodo/pull/1) contiene los cambios sin publicar y capturas de la interfaz. Las ilustraciones propias se muestran por defecto. La biblioteca privada permite sustituir el arte de cada cupón y añadir un retrato. La destinataria decide si lo muestra durante la sesión. Los enlaces firmados de la biblioteca duran 60 segundos y se renuevan antes de vencer.
+
+El PIN y el regalo final están configurados. El cupón 031 permanece bloqueado. Sigue pendiente el canje de la invitación de la destinataria y todavía no hay dispositivos suscritos. El bloqueo tras cinco errores se validó con datos temporales y reversión. Las tareas internas de recordatorios estaban activas. La función de despacho está configurada y programada. No hay confirmación de entrega en teléfonos reales.
+
 ## Ver la vista previa en este computador
 
 1. Abre una terminal en la carpeta del proyecto.
 2. Ejecuta `npm ci` y después `npm run dev`.
-3. Abre la dirección local que muestra la terminal y pulsa «Ver vista previa del diseño». Esa vista no necesita contraseña y usa imágenes abstractas.
+3. Abre la dirección local que muestra la terminal y pulsa «Ver vista previa del diseño». Esa vista no necesita contraseña y usa paisajes ilustrados y personajes originales.
 
 Para comprobar el proyecto ejecuta `npm run build`, `npm run lint`, `npm run test` y `npm run test:e2e`. El seguimiento de los resultados y las pruebas pendientes está en [TASKS.md](TASKS.md).
 
 ## Qué está preparado
 
-La beta privada incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. Está habilitada en el despliegue actual y desactivada por defecto en nuevas ejecuciones del workflow. Las 16 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó. Algunas pruebas con cuentas temporales y Storage real pasaron; faltan más pruebas integrales.
+La beta privada incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. Está habilitada en el despliegue actual y desactivada por defecto en nuevas ejecuciones del workflow. Las 19 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó. Algunas pruebas con cuentas temporales y Storage real pasaron; faltan más pruebas integrales.
 
-Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La función de Web Push está desplegada para pruebas de autenticación, pero no tiene claves VAPID ni programación y no ha enviado notificaciones reales. No se incluyen fotografías personales ni música comercial.
+Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La función de Web Push está desplegada para pruebas de autenticación, con las claves VAPID configuradas. El programador de Supabase está activo. No se incluyen fotografías personales ni música comercial.
 
 ## Antes de usarlo con datos reales
 
@@ -31,3 +35,29 @@ La interfaz experimental contiene controles para subir imágenes y audio desde e
 En un iPhone compatible, abre la vista previa HTTPS en Safari y usa Compartir → Añadir a pantalla de inicio. La instalación física y Web Push en iPhone aún no se han probado. Genera el QR de entrega solo después de confirmar la URL definitiva y completar la aplicación privada; por ahora no existe uno.
 
 Consulta [SECURITY.md](SECURITY.md) para los límites de seguridad y [TASKS.md](TASKS.md) para los trabajos pendientes. La función push no está configurada ni programada. Los recordatorios internos están programados y su primera ejecución terminó correctamente, aunque aún falta probar una cita real.
+
+La configuración playwright.production.config.ts compila una beta aislada bajo /xodo/ con Supabase simulado. Ejecutar `npx playwright test -c playwright.production.config.ts`. Pasaron 22 pruebas. En WebKit, el service worker impedía interceptar el dominio ficticio y fallaron 10 pruebas iniciales. Solo en esa simulación se bloquea su registro. El service worker se prueba activo por separado con playwright.pwa.config.ts, con cuatro comprobaciones superadas en Chromium y WebKit. La compilación simulada nunca se publica.
+
+## Primer acceso por invitación
+
+El administrador configura el PIN por separado y entrega en privado los datos de acceso. Al entrar con el enlace, la destinataria puede reemplazar la contraseña temporal antes de canjear la invitación. Si ya usa su propia contraseña, puede indicarlo y continuar. Esta elección es voluntaria y no demuestra una rotación obligatoria en Supabase. Tras cambiar la contraseña hay que usar la nueva aunque el enlace venza antes de completar la vinculación. Ambas rutas se probaron en Chromium y WebKit con autenticación simulada.
+
+## Renovación de la biblioteca
+
+La biblioteca solicita enlaces de 60 segundos por grupos de hasta 50 rutas publicadas. Cada respuesta se asocia por ruta, independientemente de su posición. En Chromium y WebKit con Storage simulado, 51 fotografías requirieron dos solicitudes de firma. Se verificó que una denegación individual al renovar cierra el visor de la fotografía afectada y conserva las otras. La [prueba aislada de GitHub](https://github.com/bastiiiuuu/xodo/actions/runs/51503295554/job/159166835214) verificó con Supabase local una solicitud con una foto publicada y una ruta ausente. Solo la foto recibió enlace y su descarga coincidió byte a byte con la imagen sintética. La instancia se descartó correctamente.
+
+En la [ejecución aislada de Supabase](https://github.com/bastiiiuuu/xodo/actions/runs/51504109331/job/159169524195) pasaron las seis pruebas SQL de álbum, avatar, PIN y medios, cola push, recordatorios y permisos. El registro confirma la reversión y limpieza de la instancia. La entrega a un proveedor externo queda fuera del alcance de esa prueba.
+
+Con la beta push habilitada, la vista de Safari móvil explica cómo [añadir Xodó a la pantalla de inicio](https://support.apple.com/es-es/guide/iphone/iphea86e5236/27/ios/27). Se verificaron tres escenarios simulados en Chromium, incluidos el navegador de iPhone sin petición de permisos y la app instalada con registro voluntario. La entrega física permanece pendiente.
+
+El primer ensayo físico de la introducción pública en iPhone dio 17,0 ms de mediana y P95 a 428 × 821. Sigue pendiente validar el acceso privado, los avisos reales y la tablet Samsung. La medición de Safari no acredita las pruebas privadas ni la instalación PWA.
+
+El propietario comunicó mediciones de la tablet en ambas orientaciones y aplazó el resto de las pruebas físicas de ese dispositivo hasta después de la entrega. Esta revisión pendiente se conserva como seguimiento posterior al regalo.
+
+El registro de avisos comprueba la ruta de Xodó y el archivo sw.js activo. Pasaron los cinco escenarios simulados en Chromium, incluidos dos con un servicio ajeno. La entrega real sigue pendiente.
+
+Chromium recibió un mensaje sintético mediante CDP en el sw.js del build bajo /xodo/. Se interceptó showNotification para verificar todos los campos enviados al sistema. No se observó la pantalla de bloqueo ni se usó un proveedor de entrega real.
+
+## Prueba física de avisos y baja
+
+Microsoft Edge en Windows mostró el aviso genérico de Xodó después de registrar el navegador local. El usuario confirmó la baja. La base quedó sin suscripciones ni trabajos. La suscripción es específica del navegador y origen. En la página publicada volver a registrarse desde Notificaciones. En iPhone entrar desde el icono de pantalla de inicio. No se ha probado aún la recepción en iOS.

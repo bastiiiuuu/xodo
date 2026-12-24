@@ -13,3 +13,35 @@ El asesor de Supabase identificó una función de plataforma ejecutable por usua
 Web Push permanece experimental: su función de envío está desplegada, pero no tiene claves VAPID ni programación, y no se han probado proveedores o dispositivos reales. Una prueba GET confirmó que rechaza accesos sin credencial y reconoce la autenticación de servicio sin enviar avisos. Las suscripciones, claves y enlaces de acceso no deben registrarse. Una entrega aceptada por el proveedor puede repetirse si falla la confirmación posterior.
 
 El repositorio y GitHub Pages son públicos por elección del usuario. Nunca incluyas contraseñas, claves privilegiadas, enlaces de invitación, fotografías personales ni contenido secreto en el repositorio o en el artefacto de Pages. La clave publicable de Supabase no es una clave de servicio y no sustituye a RLS.
+
+## Comprobación del acceso en el proyecto vinculado
+
+La prueba remota de supabase/tests/remote-pin-media-smoke.sql usa una única transacción con identidades de prueba. Solo es aplicable antes de asignar el rol de destinataria y configurar el PIN. Se ejecutó completa con reversión confirmada. Una consulta independiente posterior encontró cero perfiles de destinataria, cero PIN, cero archivos de prueba en media_assets y cero intentos de la cuenta sintética.
+
+Se comprobó que el quinto error bloquea durante quince minutos, que el código correcto durante el bloqueo se rechaza y que se acepta al simular la expiración en la fila de prueba. La destinataria no pudo consultar la tabla del PIN ni modificarlo. Descubrir la estrella sin completar las experiencias no autorizó la lectura del regalo. Una identidad sin rol no vio los metadatos de fotos y la destinataria solo vio la muestra publicada. No se subieron archivos. La descarga por URL firmada, la expiración efectiva del enlace y el acceso con sesiones reales siguen pendientes.
+
+La consulta de catálogo encontró RLS habilitado en todas las tablas públicas. El único procedimiento con privilegios del propietario ejecutable por anon fue rls_auto_enable(), de tipo event_trigger. El PIN es una interacción adicional tras Auth. Las políticas de acceso se basan en identidad y rol, no en haber introducido el PIN.
+
+## Pruebas remotas de citas e invitación
+
+Se ejecutaron remote-rls-smoke.sql y remote-reminder-smoke.sql en el proyecto vinculado con identidades sintéticas, dentro de transacciones revertidas. Los dos archivos devolvieron fixtures_rolled_back verdadero. Se validaron emisión, canje y rechazo de reutilización de la invitación, lectura del catálogo por rol y denegación a una cuenta sin rol. La prueba insertó solicitudes de prueba directamente porque la apertura del canje depende de la fecha. Comprueba las funciones de confirmación, propuesta, rechazo, aceptación, cancelación y completado. El servidor rechazó tanto completar una experiencia futura como aceptar la propuesta propia.
+
+Se verificaron los dos plazos de recordatorio, la cancelación de los trabajos antiguos y la ausencia de duplicados por destinatario al procesarlos dos veces. Se adelantó únicamente el vencimiento de los trabajos sintéticos. No se enviaron mensajes externos. También se comprobó que tras completar los treinta cupones todavía se necesita descubrir la estrella para leer la recompensa sintética. Las pruebas SQL no verifican por sí solas las sesiones HTTP de Auth, el almacenamiento ni las notificaciones Web Push.
+
+## Prueba remota de la cola Web Push
+
+La transacción remote-push-queue.sql devolvió fixtures_rolled_back verdadero. Se verificó el registro idempotente de una suscripción sintética, la reserva exclusiva por el servicio, el reintento diferido un minuto y la baja tras simular un destino caducado. No hubo llamadas a proveedores. La prueba del navegador cubre permiso denegado, registro fallido y baja local fallida tras la retirada en servidor. No se ha verificado la entrega real.
+
+## Privacidad del navegador
+
+El HTML compilado incluye una política CSP y omite el encabezado Referer. Las fuentes y los scripts se sirven desde el sitio. La beta privada añade el origen HTTPS de Supabase para conexiones, imágenes y multimedia. La política permite estilos en línea para las animaciones. La etiqueta meta no proporciona protección contra la inclusión del sitio en marcos externos.
+
+## Regreso desde segundo plano
+
+La interfaz de la destinataria vuelve al PIN tras cinco minutos con el documento oculto o al recibir pagehide. Al regresar se comprueba también la hora por si el navegador suspendió los temporizadores. El bloqueo desmonta la interfaz privada y puede descartar cambios de formularios sin guardar. La sesión de Supabase sigue activa y los enlaces firmados conservan su vencimiento. Para terminar la sesión se debe usar Salir. El bloqueo no garantiza que el sistema operativo oculte las miniaturas de aplicaciones recientes.
+
+Se simuló el regreso tras diez segundos y tras más de cinco minutos en Chromium y WebKit, incluido el desbloqueo posterior con PIN. Falta validar suspensión y restauración reales en ambos teléfonos.
+
+## Cierre interrumpido
+
+Salir desmonta la vista privada antes de esperar la respuesta de Supabase. Si el cierre falla, Xodó avisa de que la sesión puede seguir activa y permite reintentar. Cuando el almacenamiento local está disponible, la marca xodo:signout-pending conserva ese aviso al volver a entrar y lo comunica a las otras pestañas abiertas. Contiene únicamente el indicador 1. La marca no revoca la sesión ni sustituye la autorización del servidor. Si el navegador bloquea el almacenamiento, el aviso puede perderse al recargar.

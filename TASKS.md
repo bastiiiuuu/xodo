@@ -1,6 +1,20 @@
 # Xodó — seguimiento
 
-## Implementado en esta fase
+## Rediseño en revisión
+
+- [x] Rama independiente y PR en borrador con capturas de prueba. Se conserva la versión desplegada.
+- [x] Bienvenida, PIN con teclado, historia reversible, treinta ilustraciones originales y giro de dos caras.
+- [x] Navegación privada, avatar opcional por sesión, sustitución de arte desde administración y acceso del cupón al álbum.
+- [x] Prueba transaccional del bloqueo del PIN, permisos de metadatos y secreto bloqueado en Supabase. Ver SECURITY.md.
+- [ ] Cerrar la auditoría visual y comprobar el rendimiento en los dispositivos de destino.
+- [ ] Comprobar con cuentas aisladas la sesión real, invitación, imágenes, enlaces firmados y entrega Web Push. Ver DEPLOYMENT.md.
+- [ ] Completar configuración personal, revisar el paquete definitivo y comprobar Pages solo después de cumplir las condiciones de lanzamiento.
+
+## Historial de la primera fase
+
+Los apartados siguientes documentan el estado de cada iteración en su momento. Para el estado de entrega actual, consultar HANDOFF.md.
+
+### Implementado en la primera fase
 - [x] Base React, Vite y TypeScript estricto; catálogo de 30 experiencias con condiciones y filtrado.
 - [x] Primera versión visual adaptable, vista previa explícita, introducción y detalle de experiencias.
 - [x] El acceso real está cerrado hasta disponer de autenticación y políticas en servidor.
@@ -260,3 +274,22 @@ Silencio guardado: el elemento de audio aplica la preferencia al montarse inclus
 - Cada experiencia puede tener una fotografía publicada marcada como portada. La migración 019 limita a una por experiencia y valida roles; se aplicó y probó transaccionalmente en Supabase. La selección y su indicador se probaron con Storage simulado en Chromium y WebKit. Falta usar esa portada en una vista visual de resumen por experiencia.
 - Las portadas seleccionadas aparecen en un resumen horizontal del álbum; al pulsarlas se filtran los recuerdos de esa experiencia. Probado en Chromium y WebKit con respuestas simuladas; aún faltan pruebas en dispositivos físicos.
 - Una imagen publicada en la sección Inicio aparece en la pantalla principal de la destinataria mediante URL firmada. Se evita elegir una imagen con el mismo hash que otra de la introducción; la prueba WebKit usó datos simulados y comprobó ese caso. Falta validar con fotografías reales y dispositivos físicos.
+
+## Verificación de citas y carga múltiple
+
+Las diez pruebas privadas de Playwright pasaron en Chromium y WebKit con API simulada. La prueba de administración comprueba la confirmación, propuesta, aceptación, rechazo, cancelación y cierre de citas pasadas. Tras añadir progreso y detección de duplicados se repitieron las dos pruebas multimedia en cada motor. Cubren selección múltiple, misma imagen con otro nombre, conflicto de unicidad del servidor, JPEG ilegible, eliminación de metadatos y recuperación de una carga pendiente. La cámara, HEIC y la selección en dispositivos reales siguen pendientes.
+
+## Integración aislada de Supabase
+
+- [x] [GitHub Actions, 78b57f5](https://github.com/bastiiiuuu/xodo/actions/runs/51503295554/job/159166835214) inició Auth, Postgres y Storage en un runner desechable, aplicó las migraciones y cargó el catálogo. Chromium recorrió la invitación y el PIN. Se probaron los permisos de las fotos pendientes y publicadas y la firma por lotes. El trabajo eliminó su instancia temporal. Se ejecuta en PR y por solicitud manual.
+- [ ] Confirmar primer acceso real y selección de fotos desde los dispositivos físicos.
+
+- [x] iPhone físico, muestra pública a 428 × 821. El propietario confirmó desplazamiento reversible, acceso al catálogo y giro de ida y vuelta sin recortes. Mediana y P95 de 17,0 ms.
+- [x] Mediciones de tablet en ambas orientaciones. El propietario aplazó la revisión física adicional hasta después del regalo.
+- [ ] Funciones privadas de iPhone, incluida entrega de avisos con el dispositivo bloqueado.
+
+### Verificación posterior de Web Push
+- [x] Verificar las tres entradas de servidor, la coincidencia de la pública de GitHub y la clave publicable de la aplicación. Comprobar GET sin autorización y con servicio, POST sin trabajos y compilación privada con push.
+- [ ] Confirmar recepción física y baja, activar el despacho periódico y comprobar la versión definitiva.
+
+- [x] Recepción física en Windows y baja verificada. Corregidos los filtros para el servicio de Microsoft. La tarea xodo-push está activa y se comprobó una ejecución correcta. Una petición desde pg_net con cola vacía devolvió 200. Una petición anónima, una con clave pública y una con autorización inventada devolvieron 401.

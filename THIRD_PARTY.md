@@ -1,8 +1,8 @@
 # Recursos de terceros
 
-Se consultaron las páginas de los repositorios de [Taste](https://github.com/leonxlnx/taste-skill), [Impeccable](https://github.com/pbakaus/impeccable), [Emil Kowalski](https://github.com/emilkowalski/skills), [Scroll Craft](https://github.com/nateherkai/scroll-craft), [Playwright](https://github.com/microsoft/playwright) y [Supabase Agent Skills](https://github.com/supabase/agent-skills). No se han instalado ni ejecutado sus skills. Queda pendiente revisar contenido, versiones y licencias antes de incorporar código de esos repositorios.
+Las revisiones fijas, el alcance de la inspección y las técnicas aplicadas se detallan en [SKILLS_USAGE.md](SKILLS_USAGE.md).
 
-Las dependencias npm y sus versiones exactas se registran en package-lock.json. Las fuentes DM Sans y Playfair Display se cargan desde Google Fonts; queda pendiente incorporarlas localmente y registrar las licencias correspondientes.
+Las dependencias npm y sus versiones exactas se registran en package-lock.json. Xodó sirve DM Sans y Playfair Display localmente mediante @fontsource-variable/dm-sans y @fontsource-variable/playfair-display, ambas en versión 5.3.1. Licencias SIL OFL 1.1 de [DM Sans](public/licenses/dm-sans.txt) y [Playfair Display](public/licenses/playfair-display.txt).
 
 Los iconos `public/icons` son dibujos originales del proyecto; los PNG se generan desde el SVG con `scripts/generate-icons.mjs`. Los workflows fijan acciones oficiales de GitHub por SHA; su ejecución real y revisión periódica siguen pendientes. Referencia de despliegue: https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
 

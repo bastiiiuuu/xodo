@@ -3,7 +3,15 @@ import {dispatchBatch,type PushJob,type Queue} from './core.ts'
 
 // Authenticated service-to-service only. Never log requests, endpoints, keys or provider responses.
 export default {
- fetch:withSupabase({auth:'secret'},async(req,ctx)=>{
+  fetch:withSupabase({auth:['secret','none']},async(req,ctx)=>{
+  // Scheduled requests must consume a single-use database ticket before touching the queue.
+  if(ctx.authMode!=='secret'){
+   const ticket=req.headers.get('x-xodo-ticket')??''
+   const deny=()=>new Response(null,{status:401,headers:{'Cache-Control':'no-store'}})
+   if(req.method!=='POST'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(ticket))return deny()
+   const check=await ctx.supabaseAdmin.rpc('consume_push_ticket',{p_ticket:ticket})
+   if(check.error||check.data!==true)return deny()
+  }
   if(req.method!=='POST')return new Response(null,{status:405,headers:{'Cache-Control':'no-store'}})
   const publicKey=Deno.env.get('VAPID_PUBLIC_KEY'),privateKey=Deno.env.get('VAPID_PRIVATE_KEY'),subject=Deno.env.get('VAPID_SUBJECT')
   if(Deno.env.get('ECE_KEYLOG')==='1'||!publicKey||!privateKey||!subject||!/^([A-Za-z0-9_-]{87})$/.test(publicKey)||!/^([A-Za-z0-9_-]{43})$/.test(privateKey)||!(/^(mailto:[^\s@]+@[^\s@]+|https:\/\/(?!localhost(?:[/:]|$))[^\s]+)$/.test(subject)))

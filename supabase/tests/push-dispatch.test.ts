@@ -3,8 +3,8 @@ import {allowedPushEndpoint,classifyPushError,dispatchBatch,type PushJob,type Ou
 const job=(id:string,endpoint='https://fcm.googleapis.com/fcm/send/example'):PushJob=>({job_id:id,lease_id:`lease-${id}`,endpoint,p256dh:'public-test-key',auth_key:'auth-test-key'})
 describe('emisor de cola push',()=>{
  it('restringe destinos HTTPS y rechaza credenciales, puertos y dominios manipulados',()=>{
-  for(const url of ['https://fcm.googleapis.com/fcm/send/a','https://updates.push.services.mozilla.com/wpush/v2/a','https://web.push.apple.com/QT/a'])expect(allowedPushEndpoint(url)).toBe(true)
-  for(const url of ['http://fcm.googleapis.com/a','https://fcm.googleapis.com.evil.invalid/a','https://fcm.googleapis.com@evil.invalid/a','https://fcm.googleapis.com:444/a','https://web.push.apple.com.evil.invalid/a','https://127.0.0.1/a','https://fcm.googleapis.com/a#fragment'])expect(allowedPushEndpoint(url)).toBe(false)
+  for(const url of ['https://fcm.googleapis.com/fcm/send/a','https://updates.push.services.mozilla.com/wpush/v2/a','https://web.push.apple.com/QT/a','https://wns2-ln2p.notify.windows.com/w/?token=test'])expect(allowedPushEndpoint(url)).toBe(true)
+  for(const url of ['https://wns2.notify.windows.com.evil.invalid/w/?token=test','https://wns2.notify.windows.com@evil.invalid/w/','http://fcm.googleapis.com/a','https://fcm.googleapis.com.evil.invalid/a','https://fcm.googleapis.com@evil.invalid/a','https://fcm.googleapis.com:444/a','https://web.push.apple.com.evil.invalid/a','https://127.0.0.1/a','https://fcm.googleapis.com/a#fragment'])expect(allowedPushEndpoint(url)).toBe(false)
  })
  it('clasifica sin copiar los detalles de error privados',()=>{
   expect(classifyPushError({statusCode:410,body:'private'})).toEqual({outcome:'gone',code:'INVALID_ENDPOINT'})

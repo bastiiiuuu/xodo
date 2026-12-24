@@ -28,9 +28,36 @@ jobs:
         run: |
           deno check --config supabase/functions/push-dispatch/deno.json --frozen-lockfile supabase/functions/push-dispatch/index.ts
           deno test --allow-env=ECE_KEYLOG --config supabase/functions/push-dispatch/deno.json --frozen-lockfile supabase/functions/push-dispatch/compatibility_test.ts
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node --check scripts/remote-smoke.mjs
       - run: npm run test:e2e
+      - run: npx playwright test --config=playwright.webkit.config.ts
+      - run: npx playwright test --config=playwright.private.webkit.config.ts
       - run: npx playwright test --config=playwright.private.config.ts
       - run: npx playwright test --config=playwright.push.config.ts
       - run: VITE_BASE_PATH=/xodo/ npm run build
+      - run: VITE_BASE_PATH=/xodo/ node scripts/verify-pages.mjs local
       - run: npx playwright test --config=playwright.pwa.config.ts
+  isolated-storage:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Iniciar Supabase desechable con las migraciones y el catálogo
+        run: |
+          sed -i '1i project_id = "xodo-ci"' supabase/config.toml
+          npx --yes supabase@3.8.0 start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+      - name: Probar invitación, PIN y fotografías con cuentas sintéticas
+        run: node scripts/remote-smoke.mjs --local-ci
+      - name: Descartar la instancia local
+        if: always()
+        run: npx --yes supabase@3.8.0 stop --no-backup

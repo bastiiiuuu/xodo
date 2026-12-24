@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test'
 test('tras una respuesta perdida y recarga consulta el estado confirmado por servidor',async({page})=>{
+ // Two full sign-ins and a failed network request can exceed 30s on WebKit.
+ test.setTimeout(60000)
  const user={id:'00000000-0000-4000-8000-000000000002',aud:'authenticated',role:'authenticated',email:'damari@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url'),token=`${enc({alg:'none'})}.${enc({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
  let committed=false,calls=0
@@ -20,7 +22,7 @@ test('tras una respuesta perdida y recarga consulta el estado confirmado por ser
   if(['/rest/v1/notifications','/rest/v1/media_assets','/rest/v1/coupon_completions'].includes(path))return json([])
   return json({message:'unused'},404)
  })
- await page.goto('/');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await page.goto('./');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  for(const digit of ['2','4','6','8'])await page.getByRole('button',{name:`Dígito ${digit}`}).click()
  await page.getByRole('combobox',{name:'Experiencia',exact:true}).selectOption('1')

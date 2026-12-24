@@ -3,11 +3,20 @@ import {createClient} from '@supabase/supabase-js'
 import {randomUUID,randomBytes,createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {chromium} from '@playwright/test'
 import {createServer} from 'vite'
+const isolated=process.argv.includes('--local-ci')
+if(isolated){
+ if(process.env.GITHUB_ACTIONS!=='true'||process.platform!=='linux')throw Error('Expected a disposable Linux runner')
+ const local=JSON.parse(execFileSync('npx',['--yes','supabase@3.8.0','status','-o','json'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}))
+ if(local.API_URL!=='http://127.0.0.1:54321'||!local.ANON_KEY||!local.SERVICE_ROLE_KEY)throw Error('Local Supabase unavailable')
+ process.env.XODO_TEST_URL=local.API_URL
+ process.env.XODO_TEST_ANON=local.ANON_KEY
+ process.env.XODO_TEST_SERVICE=local.SERVICE_ROLE_KEY
+}
 const {XODO_TEST_URL:url,XODO_TEST_ANON:anon,XODO_TEST_SERVICE:service}=process.env
 if(!url||!anon||!service)throw new Error('Missing test environment')
 const options={auth:{persistSession:false,autoRefreshToken:false}}
@@ -16,6 +25,9 @@ const users=[],suffix=randomUUID(),password=randomBytes(24).toString('base64url'
 let objectPath='',assetId='',browser,server,pinCreated=false
 const check=(result,label)=>{if(result.error)throw new Error(`${label}: ${result.error.message}`);return result.data}
 function runSql(sql){
+ if(isolated){
+  return execFileSync('docker',['exec','-i','supabase_db_xodo-ci','psql','-XqAt','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:sql,encoding:'utf8',stdio:['pipe','pipe','inherit']}).trim()
+ }
  const tempDir=mkdtempSync(join(tmpdir(),'xodo-smoke-'))
  try{
   const file=join(tempDir,'fixture.sql')
@@ -31,6 +43,17 @@ try{
   users.push({id:data.user.id,email,role})
  }
  runSql(`insert into public.user_roles(user_id,role) values ('${users[0].id}','admin');`)
+ if(isolated){
+  // The album and reminder tests require an administrator but no linked recipient.
+  for(const name of ['album-notification','avatar-smoke','pin-media-smoke','push-queue','push-tickets','reminder-smoke','rls-smoke']){
+   const sql=readFileSync(new URL('../supabase/tests/remote-'+name+'.sql',import.meta.url),'utf8')
+   const output=runSql(sql)
+   if(sql.includes('fixtures_rolled_back'))assert.equal(output.split('\n').at(-1),'t',name+' rollback check')
+   assert.equal(runSql('select count(*) from auth.users'),String(users.length),name+' left test accounts')
+   assert.equal(runSql('select count(*) from public.user_roles'),'1',name+' changed the role assignments')
+   console.log('Passed SQL integration:',name)
+  }
+ }
  for(const user of users){
   const client=createClient(url,anon,options)
   check(await client.auth.signInWithPassword({email:user.email,password}),`sign in ${user.role}`)
@@ -56,6 +79,14 @@ try{
  await page.getByLabel('Correo electrónico').fill(users[1].email)
  await page.getByLabel('Contraseña').fill(password)
  await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ const replacement=randomBytes(24).toString('base64url')
+ if(isolated){
+  await page.getByRole('button',{name:'Cambiar contraseña temporal'}).click()
+  await page.getByLabel('Nueva contraseña').fill(replacement)
+  await page.getByLabel('Repetir contraseña').fill(replacement)
+  await page.getByRole('button',{name:'Guardar contraseña'}).click()
+  await page.getByText('Contraseña actualizada.',{exact:false}).waitFor()
+ }else await page.getByRole('button',{name:'Ya uso una contraseña personal'}).click()
  await page.getByRole('button',{name:'Vincular mi cuenta'}).click()
  await page.getByRole('button',{name:'Dígito 1'}).waitFor()
  for(const digit of '0000')await page.getByRole('button',{name:`Dígito ${digit}`}).click()
@@ -77,6 +108,33 @@ try{
  assert.equal(response.status,200,'recipient cannot download published image')
  assert.deepEqual(Buffer.from(await response.arrayBuffer()),image)
  assert.ok((await clients.outsider.storage.from('xodo-private').createSignedUrl(objectPath,60)).error,'unlinked account can sign published image')
+ const missing=objectPath+'-absent'
+ const batch=check(await clients.recipient.storage.from('xodo-private').createSignedUrls([missing,objectPath],60),'sign photo batch')
+ const published=batch.find(row=>row.path===objectPath&&!row.error)
+ assert.ok(published?.signedUrl,'missing authorized photo in batch')
+ assert.equal(batch.filter(row=>row.signedUrl).length,1,'expected exactly one authorized photo')
+ const download=await fetch(published.signedUrl)
+ assert.equal(download.status,200,'batch photo download failed')
+ assert.deepEqual(Buffer.from(await download.arrayBuffer()),image)
+ if(isolated){
+  await page.getByRole('button',{name:'Saltar introducción'}).click()
+  await page.getByRole('navigation',{name:'Mi espacio'}).waitFor()
+  await page.getByRole('button',{name:'Salir',exact:true}).click()
+  await page.getByRole('button',{name:'Abrir mi sorpresa'}).waitFor()
+  await page.reload()
+  await page.getByRole('button',{name:'Abrir mi sorpresa'}).click()
+  await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+  await page.getByRole('heading',{name:'Iniciar sesión'}).waitFor()
+  await page.getByLabel('Correo electrónico').fill(users[1].email)
+  await page.getByLabel('Contraseña').fill(replacement)
+  await page.getByRole('button',{name:'Entrar',exact:true}).click()
+  await page.getByRole('button',{name:'Dígito 1'}).waitFor()
+  assert.equal(await page.getByRole('navigation',{name:'Mi espacio'}).count(),0)
+  for(const digit of '2468')await page.getByRole('button',{name:'Dígito '+digit}).click()
+  await page.getByRole('navigation',{name:'Mi espacio'}).waitFor()
+  assert.equal(await page.getByRole('button',{name:'Saltar introducción'}).count(),0)
+  console.log('Temporary password replacement, logout, PIN relock and persisted intro preference passed.')
+ }
  console.log('Auth, browser invitation and PIN, catalog access, private image upload and recipient download passed.')
 }finally{
  try{await browser?.close()}catch{console.error('Test browser cleanup failed');process.exitCode=1}

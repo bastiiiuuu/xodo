@@ -1,5 +1,14 @@
 -- Runs against an initialized Xodó project. Every fixture is rolled back.
 begin;
+set local lock_timeout='2s';
+set local statement_timeout='20s';
+do $$begin
+ if exists(select from public.user_roles where role='recipient')
+  or exists(select from public.recipient_invitations where revoked_at is null and used_at is null)
+  or exists(select from public.coupon_requests)
+  or exists(select from public.secret_reward)
+ then raise exception 'Use an isolated project without invitations, recipient, requests or reward'; end if;
+end$$;
 insert into auth.users (id,email,email_confirmed_at) values
  ('e1000000-0000-4000-8000-000000000001','xodo-admin@example.invalid',now()),
  ('e1000000-0000-4000-8000-000000000002','xodo-recipient@example.invalid',now()),
@@ -82,9 +91,90 @@ do $$begin
  end if;
 end$$;
 reset role;
-do $$begin
- if (select count(*) from public.notification_jobs where request_id='e2000000-0000-4000-8000-000000000001') <> 4 then
-  raise exception 'Expected four reminder jobs';
- end if;
+do $$declare
+ rid uuid:='e2000000-0000-4000-8000-000000000001';
+ expected integer;
+begin
+ select count(*)*2 into expected from public.user_roles where role in ('admin','recipient');
+ if (select count(*) from public.notification_jobs where request_id=rid and status='queued'
+  and lead_hours in (2,24) and due_at=scheduled_for-make_interval(hours=>lead_hours))<>expected
+ then raise exception 'Missing reminder jobs'; end if;
 end$$;
+
+set local role authenticated;
+do $$declare
+ rid uuid:='e2000000-0000-4000-8000-000000000001';
+ admin_id text:='e1000000-0000-4000-8000-000000000001';
+ recipient text:='e1000000-0000-4000-8000-000000000002';
+ result public.coupon_requests%rowtype;
+begin
+ perform set_config('request.jwt.claim.sub',admin_id,true);
+ begin
+  perform public.update_coupon_request(rid,'complete');
+  raise exception 'Future appointment completed';
+ exception when invalid_parameter_value then null; end;
+ perform set_config('request.jwt.claim.sub',recipient,true);
+ perform public.update_coupon_request(rid,'propose',now()+interval '9 days');
+ begin
+  perform public.update_coupon_request(rid,'accept');
+  raise exception 'Self-acceptance';
+ exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub',admin_id,true);
+ result:=public.update_coupon_request(rid,'decline');
+ if result.status is distinct from 'requested' or result.scheduled_for<>now()+interval '7 days'
+ then raise exception 'Decline lost original time'; end if;
+ perform public.update_coupon_request(rid,'propose',now()+interval '10 days');
+ perform set_config('request.jwt.claim.sub',recipient,true);
+ result:=public.update_coupon_request(rid,'accept');
+ if result.status is distinct from 'confirmed' or result.scheduled_for<>now()+interval '10 days'
+ then raise exception 'Time change failed'; end if;
+end$$;
+reset role;
+do $$begin
+ if (select count(*) from public.notification_jobs where request_id='e2000000-0000-4000-8000-000000000001'
+  and status='queued' and scheduled_for=now()+interval '10 days')<>(select 2*count(*) from public.user_roles)
+ or exists(select from public.notification_jobs where request_id='e2000000-0000-4000-8000-000000000001'
+  and status='queued' and scheduled_for<>now()+interval '10 days')
+ then raise exception 'Wrong rescheduled reminders'; end if;
+end$$;
+set local role authenticated;
+do $$begin
+ if (public.update_coupon_request('e2000000-0000-4000-8000-000000000001','cancel')).status is distinct from 'cancelled'
+ then raise exception 'Cancellation failed';end if;
+end$$;
+reset role;
+do $$begin
+ if exists(select from public.notification_jobs where request_id='e2000000-0000-4000-8000-000000000001' and status='queued')
+ then raise exception 'Cancellation left active reminders';end if;
+end$$;
+
+-- Past fixture dates exercise the actual completion RPC without moving the clock.
+insert into public.coupon_requests(coupon_id,recipient_id,scheduled_for,originally_requested_for,status,idempotency_key)
+select id,'e1000000-0000-4000-8000-000000000002',now()-interval '1 day',now()-interval '1 day','confirmed',gen_random_uuid()
+from public.coupons;
+set local role authenticated;
+do $$declare
+ admin_id text:='e1000000-0000-4000-8000-000000000001';
+ recipient text:='e1000000-0000-4000-8000-000000000002';
+ item record;
+begin
+ perform set_config('request.jwt.claim.sub',admin_id,true);
+ perform public.set_secret_reward('Synthetic test reward');
+ for item in select id from public.coupon_requests where recipient_id=recipient::uuid and status='confirmed' loop
+  perform public.update_coupon_request(item.id,'complete');
+ end loop;
+ perform set_config('request.jwt.claim.sub',recipient,true);
+ if not exists(select from public.secret_progress() where completed=30 and not discovered and not unlocked)
+ then raise exception 'Invalid pre-discovery state'; end if;
+ begin
+  perform public.read_secret_reward();
+  raise exception 'Reward exposed before discovery';
+ exception when insufficient_privilege then null; end;
+ perform public.discover_secret();
+ if public.read_secret_reward() is distinct from 'Synthetic test reward'
+ then raise exception 'Both conditions failed to unlock'; end if;
+end$$;
+reset role;
 rollback;
+select not exists(select from auth.users where id in ('e1000000-0000-4000-8000-000000000001',
+ 'e1000000-0000-4000-8000-000000000002','e1000000-0000-4000-8000-000000000003')) as fixtures_rolled_back;
