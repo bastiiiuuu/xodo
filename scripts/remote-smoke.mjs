@@ -3,7 +3,7 @@ import {createClient} from '@supabase/supabase-js'
 import {randomUUID,randomBytes,createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {chromium} from '@playwright/test'
@@ -26,8 +26,7 @@ let objectPath='',assetId='',browser,server,pinCreated=false
 const check=(result,label)=>{if(result.error)throw new Error(`${label}: ${result.error.message}`);return result.data}
 function runSql(sql){
  if(isolated){
-  execFileSync('docker',['exec','-i','supabase_db_xodo-ci','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:sql,stdio:['pipe','ignore','inherit']})
-  return
+  return execFileSync('docker',['exec','-i','supabase_db_xodo-ci','psql','-XqAt','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:sql,encoding:'utf8',stdio:['pipe','pipe','inherit']}).trim()
  }
  const tempDir=mkdtempSync(join(tmpdir(),'xodo-smoke-'))
  try{
@@ -44,6 +43,17 @@ try{
   users.push({id:data.user.id,email,role})
  }
  runSql(`insert into public.user_roles(user_id,role) values ('${users[0].id}','admin');`)
+ if(isolated){
+  // The album and reminder tests require an administrator but no linked recipient.
+  for(const name of ['album-notification','avatar-smoke','pin-media-smoke','push-queue','reminder-smoke','rls-smoke']){
+   const sql=readFileSync(new URL('../supabase/tests/remote-'+name+'.sql',import.meta.url),'utf8')
+   const output=runSql(sql)
+   if(sql.includes('fixtures_rolled_back'))assert.equal(output.split('\n').at(-1),'t',name+' rollback check')
+   assert.equal(runSql('select count(*) from auth.users'),String(users.length),name+' left test accounts')
+   assert.equal(runSql('select count(*) from public.user_roles'),'1',name+' changed the role assignments')
+   console.log('Passed SQL integration:',name)
+  }
+ }
  for(const user of users){
   const client=createClient(url,anon,options)
   check(await client.auth.signInWithPassword({email:user.email,password}),`sign in ${user.role}`)
