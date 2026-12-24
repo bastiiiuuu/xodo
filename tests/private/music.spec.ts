@@ -55,6 +55,18 @@ test('carga de música pendiente se puede reintentar y activar',async({page})=>{
  await page.getByLabel('Archivo de audio').setInputFiles({name:'test.mp3',mimeType:'audio/mpeg',buffer:Buffer.from('archivo de prueba')})
  await page.getByLabel('Tengo permiso para usar esta pista').check()
  await page.getByRole('button',{name:'Subir y activar'}).click()
+ await expect(page.getByText(/no pudo leer la pista de audio/)).toBeVisible({timeout:12000})
+ expect(reserved).toBe(false)
+ // Simulate readable metadata only for the subsequent mocked upload and retry.
+ await page.evaluate(()=>{
+  const load=HTMLVideoElement.prototype.load
+  HTMLVideoElement.prototype.load=function(){
+   if(!this.src.startsWith('blob:'))return load.call(this)
+   Object.defineProperty(this,'duration',{value:30})
+   this.dispatchEvent(new Event('loadedmetadata'))
+  }
+ })
+ await page.getByRole('button',{name:'Subir y activar'}).click()
  await expect(page.getByText('No se completó la carga.',{exact:false})).toBeVisible()
  await page.getByRole('button',{name:'Reintentar activación'}).click()
  await expect(page.getByText('Pista activada.')).toBeVisible()
