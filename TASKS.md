@@ -293,3 +293,9 @@ Las diez pruebas privadas de Playwright pasaron en Chromium y WebKit con API sim
 - [ ] Confirmar recepción física y baja, activar el despacho periódico y comprobar la versión definitiva.
 
 - [x] Recepción física en Windows y baja verificada. Corregidos los filtros para el servicio de Microsoft. La tarea xodo-push está activa y se comprobó una ejecución correcta. Una petición desde pg_net con cola vacía devolvió 200. Una petición anónima, una con clave pública y una con autorización inventada devolvieron 401.
+
+## Entrega desde Pages
+- [x] PR 1 integrado. Verificadas las huellas de 24 archivos del despliegue e8f0a39 y la carga pública con Chromium y WebKit.
+- [x] El usuario confirmó un aviso en iPhone desde la aplicación instalada. La cola automática registró la aceptación por Apple. Se retiró el aviso de prueba. Dos imágenes de introducción llegaron al espacio privado y se comprobó después que no quedaban activos ni archivos de prueba.
+- [x] La entrada del sitio privado ya no ofrece la demostración. El modo de demostración conserva pruebas independientes.
+- [ ] Emitir la invitación de un solo uso en el momento de entrega personal. La revisión adicional de la tablet queda para después del regalo por decisión del propietario.

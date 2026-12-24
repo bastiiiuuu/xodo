@@ -11,7 +11,7 @@ test('el acceso de prueba no autentica ante credenciales rechazadas',async({page
  await expect(gift).toBeFocused()
  await page.getByRole('button',{name:'Abrir mi sorpresa'}).click()
  await expect(page.getByRole('dialog')).toContainText('Entra con tu cuenta autorizada')
- await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await page.getByRole('button',{name:'Entrar a Xodó'}).click()
  await expect(page.getByRole('heading',{name:'Iniciar sesión'})).toBeVisible()
  await page.getByLabel('Correo electrónico').fill('test@example.invalid')
  await page.getByLabel('Contraseña').fill('wrong-password')

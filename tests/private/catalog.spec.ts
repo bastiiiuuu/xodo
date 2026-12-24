@@ -32,7 +32,7 @@ test('administrador edita el catálogo con una revisión comprobada',async({page
   if(['/rest/v1/coupon_requests','/rest/v1/notifications','/rest/v1/media_assets','/rest/v1/coupon_completions'].includes(path))return json([])
   return json({message:'unexpected request'},404)
  })
- await page.goto('./');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+ await page.goto('./');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Entrar a Xodó'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test-password');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  await expect(page.getByRole('heading',{name:'Editar experiencias'})).toBeVisible()
  await page.getByRole('combobox',{name:'Experiencia',exact:true}).selectOption('1')

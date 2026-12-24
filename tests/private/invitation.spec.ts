@@ -55,10 +55,10 @@ for(const temporary of [true,false])test('invitación sin fragmento visible y co
   await expect(page.locator('.pin-inner')).toHaveCount(0)
   await page.reload()
   await page.getByRole('button',{name:'Abrir mi sorpresa'}).click()
-  await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+  await page.getByRole('button',{name:'Entrar a Xodó'}).click()
   await page.getByRole('button',{name:'Reintentar cierre'}).click()
   await page.getByRole('button',{name:'Abrir mi sorpresa'}).click()
-  await page.getByRole('button',{name:'Acceso de pruebas'}).click()
+  await page.getByRole('button',{name:'Entrar a Xodó'}).click()
   await expect(page.getByRole('heading',{name:'Iniciar sesión'})).toBeVisible()
   expect(logouts).toBe(2)
  }

@@ -7,6 +7,10 @@ for (const viewport of [{width:428,height:926},{width:390,height:844},{width:360
   await page.getByRole('button',{name:'Saltar introducción'}).click()
   await page.getByRole('button',{name:'Explorar mis momentos'}).click()
   await expect(page.locator('.foil')).toHaveCount(30)
+  await expect(page.locator('[data-art]')).toHaveCount(30)
+  const category=page.locator('[data-art="25"]')
+  await category.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  await page.screenshot({path:test.info().outputPath('flowers.jpg'),quality:90,scale:'css'})
   const art=page.locator('[data-art]>span')
   expect(await art.evaluateAll(items=>new Set(items.map(item=>getComputedStyle(item).background)).size)).toBe(30)
   if(viewport.width===390){

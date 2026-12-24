@@ -231,10 +231,10 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
  return <><main className="private"><header className="private-header"><span className="wordmark">xodó<span>✦</span></span><button className="secondary" onClick={()=>void signOut()}>Salir</button></header>
  {role==='recipient'&&<RecipientNav unread={notifications.filter(n=>!n.read_at).length}/>}
  <div className="private-inner">
- <p className="eyebrow">ACCESO PRIVADO · VERSIÓN EN PRUEBAS</p>{role!=='recipient'&&<h1>{role==='admin'?'Panel de administración':'Nuestros momentos'}<span className="pink">.</span></h1>}
- <p className="private-disclaimer">Esta versión aún está en desarrollo: no subas fotografías ni información privada hasta terminar la configuración y revisión de seguridad.</p>
+ <p className="eyebrow">XODÓ · SOLO PARA NOSOTROS</p>{role!=='recipient'&&<h1>{role==='admin'?'Panel de administración':'Nuestros momentos'}<span className="pink">.</span></h1>}
+
  {error&&<p className="private-alert" role="alert">{error}</p>}{message&&<p className="private-message" role="status">{message}</p>}
- {!user&&!busy&&<form className="private-panel login-form" onSubmit={e=>void signIn(e)}><h2>Iniciar sesión</h2><label>Correo electrónico<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Contraseña<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" type="submit">Entrar</button><p>La cuenta debe estar creada y autorizada previamente en Supabase.</p></form>}
+ {!user&&!busy&&<form className="private-panel login-form" onSubmit={e=>void signIn(e)}><h2>Iniciar sesión</h2><label>Correo electrónico<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Contraseña<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" type="submit">Entrar</button><p>Si es tu primera vez, abre el enlace privado de tu invitación.</p></form>}
  {busy&&<p role="status">Un momento…</p>}
  {user&&!role&&!busy&&<button className="secondary" onClick={()=>void signOut()}>Cerrar sesión</button>}
  {user&&!role&&!busy&&invitationToken&&<InvitationClaim key={user.id} client={client} token={invitationToken} onAccepted={()=>{setError('');setRole('recipient');onInvitationConsumed()}}/>}
