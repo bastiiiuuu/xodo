@@ -72,3 +72,30 @@ section .coupon-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,272p
 .foil .cameo{background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--glint) 33%,transparent),transparent)}
 .foil .seal[data-done=true]>span{border-radius:30px;color:#ffe2a7;background:#ffdd9d12;outline:1px solid #ffdfa488;outline-offset:3px;padding:3px 9px}
 .foil .seal[data-done=true]>span::after{content:"✦"}
+
+/* A short snowfall on the upper glass. The artwork stays still. */
+.winter-glass {position:relative;display:grid;place-items:center;align-self:center;width:min(100%,204px);height:204px}
+.winter-glass .cameo {height:100%}
+.glass-snow {display:none}
+@media(prefers-reduced-motion:no-preference){
+  .artwork-image + .glass-snow.falling {
+    display:block;position:absolute;width:78%;aspect-ratio:1;top:50%;transform:translateY(-61%);
+    border-radius:50%;overflow:hidden;pointer-events:none;
+    mask-image:linear-gradient(black 14%,transparent 40%),radial-gradient(ellipse,transparent 55%,black 89%);
+    -webkit-mask-image:linear-gradient(black 14%,transparent 40%),radial-gradient(ellipse,transparent 55%,black 89%)
+  }
+  .glass-snow::before,.glass-snow::after {
+    content:'';position:absolute;inset:-70% -12% 0;opacity:0;
+    background:radial-gradient(circle,#fff 1px,transparent 1.7px) 0 0/39px 41px,
+               radial-gradient(circle,#fffef5ee .8px,transparent 1.3px) 12px 8px/29px 37px;
+    animation:glass-flurry 4.8s linear both
+  }
+  .glass-snow::after {background-size:57px 47px,49px 33px;animation-duration:3.6s;animation-delay:.45s}
+  @keyframes glass-flurry {
+    0% {opacity:0;transform:translate(3%,0)}
+    18% {opacity:.94}
+    52% {transform:translate(-4%,19%)}
+    78% {opacity:.85}
+    100% {opacity:0;transform:translate(2%,40%)}
+  }
+}

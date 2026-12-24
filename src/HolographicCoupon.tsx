@@ -1,6 +1,6 @@
 import {ArtworkImage} from './private/Artwork'
 import {CouponArt} from './art/CouponArt'
-import {useLayoutEffect, useRef, useState, type PointerEvent} from 'react'
+import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent} from 'react'
 import {BadgeCheck,CalendarCheck,CalendarClock,Clock,LockKeyhole,RotateCw,Sparkles} from 'lucide-react'
 import {notice} from './coupons'
 import './foil.css'
@@ -8,6 +8,21 @@ import './foil.css'
 const statusIcons = {
   locked:LockKeyhole, available:Sparkles, requested:Clock,
   confirmed:CalendarCheck, rescheduled:CalendarClock, completed:BadgeCheck
+}
+const winterScenes = new Set([10,17,20,21,24,27,30])
+
+function GlassSnow(){
+  const layer = useRef<HTMLSpanElement>(null)
+  useEffect(()=>{
+    const node = layer.current
+    if(!node || !('IntersectionObserver' in window))return
+    const observer = new IntersectionObserver(([entry])=>{
+      node.classList.toggle('falling',entry.intersectionRatio >= .5)
+    },{threshold:.5})
+    observer.observe(node)
+    return ()=>observer.disconnect()
+  },[])
+  return <span className="glass-snow" ref={layer} aria-hidden="true"/>
 }
 export type CouponPhase = keyof typeof statusIcons
 
@@ -88,7 +103,12 @@ export function HolographicCoupon({coupon:c,image,hours,status,phase,unlimited,c
     <div className="tilt"><div className="rotor">
       <button className="plate obverse" ref={frontButton} inert={back} aria-hidden={back} onClick={()=>turn(true)}>
         <span className="serial">{serial}<span>{c.category}</span></span>
-        <ArtworkImage url={image}><CouponArt id={c.id}/></ArtworkImage>
+        {image && winterScenes.has(c.id)
+          ? <span className="winter-glass">
+              <ArtworkImage url={image}><CouponArt id={c.id}/></ArtworkImage>
+              {!back && <GlassSnow/>}
+            </span>
+          : <ArtworkImage url={image}><CouponArt id={c.id}/></ArtworkImage>}
         <strong>{c.name}</strong><span>{c.experience}</span>
         <span className="seal" data-done={!!completed}><span>{StatusIcon&&<StatusIcon size={17} aria-hidden="true"/>}{status}</span><RotateCw size={18} aria-hidden="true"/></span>
       </button>
