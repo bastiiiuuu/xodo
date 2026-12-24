@@ -2,7 +2,7 @@
 begin;
 create or replace function public.xodo_opening_delay() returns integer
 language sql volatile security invoker set search_path='' as $$
- select greatest(0,ceil(extract(epoch from (timestamptz '2026-12-24 22:00 America/Santiago'-clock_timestamp()))))::integer;
+ select greatest(0,ceil(extract(epoch from (timestamptz '2026-12-24 23:00 America/Santiago'-clock_timestamp()))))::integer;
 $$;
 revoke all on function public.xodo_opening_delay() from public;
 grant execute on function public.xodo_opening_delay() to anon,authenticated,service_role;

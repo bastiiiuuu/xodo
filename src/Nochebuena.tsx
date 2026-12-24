@@ -44,7 +44,7 @@ export function Nochebuena({children}:{children:ReactNode}){
    <p className="pretitle">Para Damari</p>
    <div className="crystal-gift"><img src={gift} alt="Regalo de Navidad"/></div>
    <h1>Falta <em>poquito.</em></h1>
-   <p className="hero-copy">Tu sorpresa se abre el 24 de diciembre<br/>a las 22:00, hora de Santiago.</p>
+   <p className="hero-copy">Tu sorpresa se abre el 24 de diciembre<br/>a las 23:00, hora de Santiago.</p>
    {seconds!==null&&<div className="noche-time" role="timer">{[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map((v,i)=><span key={i}>{String(v).padStart(2,'0')}<small>{['Horas','Minutos','Segundos'][i]}</small></span>)}</div>}
    <p className="noche-note" role="status">{failed?'Revisando la conexión…':seconds===null?'Comprobando la hora…':'Cuando llegue la hora, se abrirá aquí mismo.'}</p>
   </div>
