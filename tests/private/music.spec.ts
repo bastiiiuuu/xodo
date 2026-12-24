@@ -23,6 +23,7 @@ test('respeta el silencio guardado cuando la pista carga después de las prefere
  const player=page.getByRole('complementary',{name:'Reproductor de música'})
  await expect(player).toBeVisible()
  await expect(player.locator('audio')).toHaveJSProperty('muted',true)
+ await player.getByRole('button',{name:'Controles de música'}).click()
  await player.getByRole('button',{name:'Activar sonido'}).click()
  await expect(player.locator('audio')).toHaveJSProperty('muted',false)
  await expect.poll(()=>saved).toEqual({p_volume:.3,p_muted:false})

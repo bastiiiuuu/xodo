@@ -32,7 +32,11 @@ export function AvatarPortrait({settings}:{settings:AvatarSettings}){
  return <svg className="avatar-art" viewBox="0 0 120 120" role="img" aria-label={settings.avatar_style==='shark'?'Compañero con traje de tiburón':'Compañero gatito'}>
   <circle cx="60" cy="60" r="57" fill={background}/>
   {settings.avatar_style==='shark'?<><path d="M24 55 Q23 19 60 17 Q97 19 96 55 L103 84 Q60 108 17 84Z" fill="#647ea2"/><path d="M40 24 L54 5 L58 20Z" fill="#526b92"/><path d="M30 50 Q60 23 90 50 L84 85 Q60 98 36 85Z" fill="#dce7f4"/><path d="M30 52 L37 59 L43 51 L49 58 L55 50 L61 58 L67 50 L73 58 L80 51 L87 59 L91 52" fill="none" stroke="#fff" strokeWidth="3"/></>:<><path d="M27 52 L31 24 L48 35 Q60 29 72 35 L90 24 L93 52 Q100 88 60 94 Q20 88 27 52Z" fill="#f9f1f5"/><path d="M35 34 L35 44 L43 38 M77 38 L85 44 L85 34" fill="#e9aec9"/></>}
+  <g fill="#eb8aa4" opacity=".6"><ellipse cx="40" cy="73" rx="6" ry="3"/><ellipse cx="80" cy="73" rx="6" ry="3"/></g>
+  <path fill="#ffdfac" d="M19 29l2 6 6 2-6 2-2 6-2-6-6-2 6-2zm81 17 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
   <circle cx="48" cy="66" r="3" fill="#241435"/><circle cx="72" cy="66" r="3" fill="#241435"/><path d="M56 74 Q60 78 64 74" fill="none" stroke="#241435" strokeWidth="2" strokeLinecap="round"/>
+  <path d="M27 89Q60 101 93 89" stroke="#ec9ab7" strokeWidth="7" fill="none" strokeLinecap="round"/>
+  <path d="M60 96C47 89 45 103 60 110C75 103 73 89 60 96" fill="#ffddb2"/>
   {settings.avatar_festive&&<><path d="M39 27 Q50 1 73 8 L84 28Z" fill="#ac3956"/><path d="M38 28 Q60 21 84 29" stroke="#fff4ed" strokeWidth="7" strokeLinecap="round"/><circle cx="73" cy="8" r="5" fill="#fff4ed"/></>}
  </svg>
 }

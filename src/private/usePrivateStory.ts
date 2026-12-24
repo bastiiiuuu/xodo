@@ -17,10 +17,11 @@ export function usePrivateStory(client:SupabaseClient|null,userId:string|undefin
   return signed.filter(photo=>photo!==null)
  },[client])
  useEffect(()=>{
-  if(!client||!userId||role!=='recipient')return
+  if(!client||!userId||(role!=='recipient'&&role!=='admin'))return
   const revision=epoch
   const current=++revision.current
   const run=async()=>{
+   if(role==='admin'){setState({...initial,owner:userId,phase:'ready'});return}
    setState({...initial,owner:userId})
    try{
     const {data,error}=await client.rpc('get_intro_seen')
@@ -35,12 +36,13 @@ export function usePrivateStory(client:SupabaseClient|null,userId:string|undefin
   return()=>{revision.current++}
  },[client,userId,role,loadPhotos])
  const open=useCallback(async()=>{
-  if(!client||!userId||role!=='recipient')return
+  if(!client||!userId||(role!=='recipient'&&role!=='admin'))return
   const current=epoch.current;setState(s=>({...s,phase:'opening',error:''}))
   try{const photos=await loadPhotos();if(current===epoch.current){setState({owner:userId,phase:'open',photos,error:''});window.scrollTo({top:0})}}
   catch{if(current===epoch.current)setState({owner:userId,phase:'ready',photos:[],error:'No se pudo preparar la historia. Inténtalo de nuevo.'})}
  },[client,userId,role,loadPhotos])
  const finish=useCallback(async()=>{
+  if(userId&&role==='admin'){setState({...initial,phase:'ready',owner:userId});window.scrollTo({top:0});return}
   if(!client||!userId||role!=='recipient')return
   const current=epoch.current
   try{

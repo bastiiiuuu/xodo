@@ -299,3 +299,7 @@ Las diez pruebas privadas de Playwright pasaron en Chromium y WebKit con API sim
 - [x] El usuario confirmó un aviso en iPhone desde la aplicación instalada. La cola automática registró la aceptación por Apple. Se retiró el aviso de prueba. Dos imágenes de introducción llegaron al espacio privado y se comprobó después que no quedaban activos ni archivos de prueba.
 - [x] La entrada del sitio privado ya no ofrece la demostración. El modo de demostración conserva pruebas independientes.
 - [ ] Emitir la invitación de un solo uso en el momento de entrega personal. La revisión adicional de la tablet queda para después del regalo por decisión del propietario.
+
+## Revisión de Nochebuena
+
+La apertura espera la confirmación del servidor y respeta el movimiento reducido. El panel permite previsualizar la historia y los cupones sin canjearlos. En móvil, la nota musical despliega los controles desde la barra inferior. El álbum conserva las fotos y agrupa la carga bajo «Añadir fotografías». Se comprobaron los flujos con datos simulados en Chromium y WebKit, con revisión visual a 360, 428, 880 y 1408 píxeles de ancho.

@@ -121,7 +121,7 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  await page.getByLabel('Ordenar recuerdos').selectOption('newest')
  await expect(page.locator('.media-grid article').first()).toContainText('Álbum de prueba')
  await page.getByLabel('Ordenar recuerdos').selectOption('oldest')
- await expect(page.locator('.media-grid article').first()).toContainText('intro')
+ await expect(page.locator('.media-grid article').first()).toContainText('Introducción')
  await page.getByLabel('Ordenar recuerdos').selectOption('manual')
  await page.getByLabel('Seleccionar imágenes').setInputFiles({name:'foto.heic',mimeType:'image/heic',buffer:Buffer.from('archivo no decodificable')})
  await expect(page.getByText('El dispositivo no pudo abrir esta imagen.',{exact:false})).toBeVisible()
@@ -136,7 +136,7 @@ test('recupera una carga pendiente y edita sus datos con Storage simulado',async
  const beforeResume=signs
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
  await expect.poll(()=>signs).toBeGreaterThan(beforeResume)
- const introCard=page.locator('.media-grid article').filter({hasText:'intro'})
+ const introCard=page.locator('.media-grid article').filter({hasText:'Introducción'})
  await introCard.getByText('Editar información').click();await introCard.getByLabel('Descripción',{exact:true}).fill('Nuestro recuerdo')
  await introCard.getByLabel('Orden',{exact:true}).fill('3');await introCard.getByRole('button',{name:'Guardar',exact:true}).click()
  await expect(page.getByText('Información guardada.')).toBeVisible()

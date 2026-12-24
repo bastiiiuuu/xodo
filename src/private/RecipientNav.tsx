@@ -1,5 +1,6 @@
 import {BookHeart, Bell, CalendarDays, House, Settings, Tickets} from 'lucide-react'
 
+import {useEffect,useState} from 'react'
 const destinations=[
  ['inicio','Inicio',House],
  ['coleccion','Cupones',Tickets],
@@ -10,9 +11,23 @@ const destinations=[
 ] as const
 
 export function RecipientNav({unread}:{unread:number}){
+ const [current,setCurrent]=useState<string>('inicio')
+ useEffect(()=>{
+  const update=()=>{
+   let active='inicio',closest=-Infinity
+   for(const [id] of destinations){
+    const top=document.getElementById(id)?.getBoundingClientRect().top
+    if(top!==undefined&&top<window.innerHeight*.32&&top>closest){active=id;closest=top}
+   }
+   setCurrent(active)
+  }
+  update()
+  window.addEventListener('scroll',update,{passive:true})
+  return ()=>window.removeEventListener('scroll',update)
+ },[])
  return <nav className="recipient-nav" aria-label="Mi espacio">
   {destinations.map(([id,label,Icon])=>
-    <a key={id} href={'#'+id} onClick={event=>{
+    <a key={id} aria-current={id===current?'location':undefined} href={'#'+id} onClick={event=>{
       const section=document.getElementById(id)
       if(!section||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
       event.preventDefault()

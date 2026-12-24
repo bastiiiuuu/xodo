@@ -61,3 +61,14 @@ section .coupon-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,272p
 .foil[data-back=true] .tilt{transform:none}
 .foil .reverse button{scroll-margin-block:90px 110px}
 .obverse>*{pointer-events:none}
+
+.foil{--glint:#bc92ff;--depth:#211333}
+.foil[data-category="Aventuras"]{--glint:#7affcf;--depth:#112836}
+.foil[data-category="En casa"]{--ink:#815435;--glint:#ffce78;--depth:#311b24}
+.foil[data-category="Juntos"]{--ink:#934969;--glint:#ffbbdd;--depth:#34182f}
+.foil[data-category="Cariño"]{--ink:#725097;--glint:#b0bbff;--depth:#281643}
+.foil[data-category="Detalles"]{--ink:#9c5552;--glint:#ffb599;--depth:#381b26}
+.foil .plate{background-image:radial-gradient(ellipse at var(--lx,28%) var(--ly,18%),#fff3,transparent 42%),linear-gradient(155deg,var(--ink),var(--depth) 65%,#140d20),conic-gradient(from 30deg at var(--lx,28%) var(--ly,18%),#ebcb96,var(--glint),#fff,var(--glint),#735592,#ebcb96)}
+.foil .cameo{background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--glint) 33%,transparent),transparent)}
+.foil .seal[data-done=true]>span{border-radius:30px;color:#ffe2a7;background:#ffdd9d12;outline:1px solid #ffdfa488;outline-offset:3px;padding:3px 9px}
+.foil .seal[data-done=true]>span::after{content:"✦"}
