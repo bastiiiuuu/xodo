@@ -20,8 +20,8 @@ type Props = {
 function reflect(event:PointerEvent<HTMLElement>) {
   const node = event.currentTarget
   const box = node.getBoundingClientRect()
-  const x = (event.clientX-box.left)/box.width
-  const y = (event.clientY-box.top)/box.height
+  const x = Math.min(1,Math.max(0,(event.clientX-box.left)/box.width))
+  const y = Math.min(1,Math.max(0,(event.clientY-box.top)/box.height))
   node.style.setProperty('--lx', x*100+'%')
   node.style.setProperty('--ly', y*100+'%')
   node.style.setProperty('--pitch', (0.5-y)*9+'deg')
@@ -31,7 +31,7 @@ function reset(event:PointerEvent<HTMLElement>) {
   for (const key of ['--lx','--ly','--pitch','--yaw']) event.currentTarget.style.removeProperty(key)
 }
 
-export function FoilCoupon({coupon:c,image,hours,status,unlimited,completed,preview,choose,memories}:Props) {
+export function HolographicCoupon({coupon:c,image,hours,status,unlimited,completed,preview,choose,memories}:Props) {
   const [back,setBack] = useState(false)
   const frontButton = useRef<HTMLButtonElement>(null)
   const returnButton = useRef<HTMLButtonElement>(null)

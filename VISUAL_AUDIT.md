@@ -37,3 +37,7 @@ Ejecutar npx playwright test -c playwright.audit.config.ts y después node scrip
 ## Rendimiento local
 
 Con npm run build y node scripts/measure-intro.mjs se midieron 180 intervalos requestAnimationFrame por motor durante el desplazamiento de la historia pública a 390 × 844. Al omitir la textura fija de ruido en la historia y limitar las cuerdas al ancho visible con margen, WebKit pasó de 34 ms de mediana y 47 ms en el percentil 95 a 17 y 32 ms. Los intervalos superiores a 33,4 ms bajaron de 93 a 6. Chromium pasó de 16,7 y 16,7 ms a 16,7 y 16,8 ms, sin intervalos superiores a 33,4 ms. Son dos muestras locales sin interfaz gráfica. No miden la presentación física en pantalla ni garantizan una frecuencia en iPhone o Android.
+
+## Contacto en cupones
+
+En 360 × 800, Chromium y WebKit pasaron los cuatro escenarios de `tests/e2e/touch.spec.ts` con movimiento estándar y reducido. Playwright simula los toques para girar y volver. Los eventos sintéticos de arrastre y cancelación verifican el cambio de luz, el límite de inclinación de 5° horizontal y 4,5° vertical y la restauración del reflejo. Se comprobó también el bloqueo del foco en la cara oculta. Queda pendiente la sensación del gesto en dispositivos físicos.

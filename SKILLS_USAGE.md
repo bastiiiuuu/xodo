@@ -4,7 +4,7 @@ Revisión en rama redesign/dreamy-glass. Se obtuvieron árboles Git sin checkout
 
 | Fuente y revisión | Documento revisado | Aplicación y comprobación |
 |---|---|---|
-| leonxlnx/taste-skill bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb | skills/taste-skill/SKILL.md | Controles junto al contenido y recuperación del foco en FoilCoupon. El hook gate.mjs y los generadores se excluyen porque requerirían ejecutar Node externo. |
+| leonxlnx/taste-skill bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb | skills/taste-skill/SKILL.md | Controles junto al contenido y recuperación del foco en HolographicCoupon. El hook gate.mjs y los generadores se excluyen porque requerirían ejecutar Node externo. |
 | pbakaus/impeccable 3c761b60f7ef4c27c8254692b7138b63ff9a90df | .agents/skills/impeccable/SKILL.md y reference/layout.md | Separar exploración y operación. Anverso editorial y reverso lineal con términos y acción en orden estable. Sin CLI de contexto. |
 | emilkowalski/skills 82d613b20ae1ef6e8c1951232d8f8edabf784f95 | skills/animate/SKILL.md | Transformación reversible en CSS, giro de 740 ms, inclinación de 150 ms y alternativa sin transición en foil.css. |
 | nateherkai/scroll-craft 75d81f74e83692add18cd7a8a8e078b8a887a579 | plugins/nateherk-design/skills/scroll-craft/SKILL.md | Secuencia reversible en StoryIntro con GSAP y escenario fijo. Ver VISUAL_AUDIT.md. Expectación con texto, nostalgia con fotos suspendidas, pausa al desaparecer las cuerdas, sorpresa al revelar el primer cupón. Inspección visual por escena con movimiento reducido. Se excluye shoot.mjs. |
