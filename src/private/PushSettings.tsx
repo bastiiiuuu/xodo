@@ -9,7 +9,9 @@ const pushBeta=import.meta.env.VITE_ENABLE_PUSH_BETA==='true'&&!!publicKey
 export function PushSettings({client}:{client:SupabaseClient}){
  const [status,setStatus]=useState(''),[active,setActive]=useState(false),[busy,setBusy]=useState(false)
  const [checking,setChecking]=useState(true)
- const supported=typeof window!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window
+ const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const needsInstall=ios&&!window.matchMedia('(display-mode: standalone)').matches&&!(navigator as Navigator & {standalone?:boolean}).standalone
+ const supported=!needsInstall&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window
  useEffect(()=>{
   if(!pushBeta||!supported)return
   let live=true
@@ -55,6 +57,15 @@ export function PushSettings({client}:{client:SupabaseClient}){
   finally{setBusy(false)}
  }
  if(!pushBeta)return <p>Las notificaciones push todavía no están disponibles.</p>
+ if(needsInstall)return <section className="push-settings" aria-label="Instalar Xodó para recibir avisos">
+  <h3>Recibe avisos en tu iPhone o iPad</h3>
+  <ol>
+   <li>Abre Xodó en Safari y toca Compartir.</li>
+   <li>Elige Agregar a inicio. Si aparece la opción de abrir como app web, actívala y confirma.</li>
+   <li>Entra desde el nuevo icono, vuelve a Ajustes y toca Registrar este dispositivo.</li>
+  </ol>
+  <p>Los avisos son opcionales. Puedes seguir consultándolos dentro de Xodó.</p>
+ </section>
  if(!supported)return <p>Este navegador no admite las funciones necesarias para notificaciones push.</p>
  return <div className="push-settings"><p>Push experimental. En iPhone requiere un sistema compatible y la aplicación añadida a la pantalla de inicio. El envío aún no está activado.</p><button disabled={busy||checking} onClick={()=>void(active?disable():enable())}>{checking?'Comprobando dispositivo…':active?'Retirar este dispositivo':'Registrar este dispositivo'}</button><p role="status">{status}</p></div>
 }

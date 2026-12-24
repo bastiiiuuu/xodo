@@ -1,5 +1,13 @@
 import {test,expect} from '@playwright/test'
-test('solicita permiso solo por interacción y permite retirar el dispositivo',async({page})=>{
+for(const mode of ['desktop','ios-browser','ios-installed']){
+test('permiso explícito y registro en '+mode,async({page})=>{
+ if(mode!=='desktop'){
+  await page.setViewportSize({width:390,height:844})
+  await page.addInitScript(installed=>{
+   Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS like Mac OS X)'})
+   Object.defineProperty(navigator,'standalone',{value:installed})
+  },mode==='ios-installed')
+ }
  await page.addInitScript(()=>{
   let active=false
   const state={permission:'granted',failRemoval:false,unsubscribed:0}
@@ -26,6 +34,13 @@ test('solicita permiso solo por interacción y permite retirar el dispositivo',a
  })
  await page.goto('/');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ if(mode==='ios-browser'){
+  await expect(page.getByRole('region',{name:'Instalar Xodó para recibir avisos'})).toContainText('Safari')
+  await expect(page.getByRole('button',{name:'Registrar este dispositivo'})).toHaveCount(0)
+  expect(await page.evaluate(()=>(window as any).__permissionCalls.count)).toBe(0)
+  expect(registrations).toBe(0)
+  return
+ }
  await expect(page.getByRole('button',{name:'Registrar este dispositivo'})).toBeVisible()
  expect(await page.evaluate(()=>(window as any).__permissionCalls.count)).toBe(0)
  await page.getByRole('button',{name:'Registrar este dispositivo'}).click()
@@ -50,3 +65,5 @@ test('solicita permiso solo por interacción y permite retirar el dispositivo',a
  await expect(register).toBeEnabled()
  expect(removals).toBe(2)
 })
+
+}
