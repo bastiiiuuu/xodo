@@ -49,3 +49,7 @@ En Chromium y WebKit con datos simulados se comprobaron los sellos de disponible
 ## Cupón 031
 
 Se inspeccionó el sello dorado sobre obsidiana en Chromium a 428 × 926 con 2 de 30 experiencias y en WebKit a 360 × 800 con el regalo simulado. El texto y el cierre caben en pantalla. El recorrido comprueba que no se solicita el contenido mientras está bloqueado, cierra durante una lectura pendiente y vuelve a abrir con una lectura nueva. La captura del regalo espera a la opacidad final. Estos datos son sintéticos.
+
+## Cuarta ronda de revisión
+
+Pasaron 12 recorridos en Chromium y WebKit con los seis tamaños. Las hojas de matrix4 incluyen 19 estados por combinación, con el regalo abierto, avisos, cita enfocada y selector del álbum. Se inspeccionaron muestras de móvil, tablet y escritorio. En Chromium a 360 px se detectaron un aviso duplicado y un selector de álbum que solo mostraba el número. Se corrigieron ambos, se ampliaron los botones de avisos a 44 px de alto y se repitieron WebKit a 360 px y Chromium a 428 px. Las nuevas capturas muestran el nombre de la experiencia y el horario de recordatorios. La revisión usa datos simulados.

@@ -4,10 +4,10 @@ import { join } from 'node:path'
 
 const output=process.argv[2]
 if(!output)throw Error('Indica una carpeta para la revisión local')
-const names=['welcome','pin','loading','pin-error','home','intro-0','intro-25','intro-50','intro-75','intro-100','collection','foil','back','flowers','secret-locked']
+const names=['welcome','pin','loading','pin-error','home','intro-0','intro-25','intro-50','intro-75','intro-100','collection','foil','back','flowers','secret-locked','secret-open','notices','appointment','album']
 const browser=await chromium.launch()
 try{
- const page=await browser.newPage({viewport:{width:850,height:620}})
+ const page=await browser.newPage({viewport:{width:850,height:820}})
  for(const dir of await readdir('test-results')){
   const key=dir.match(/(webkit|chromium)-\d+$/)?.[0]
   if(!key)continue

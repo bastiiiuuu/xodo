@@ -195,12 +195,19 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.getByRole('dialog').getByRole('button',{name:'Cerrar'}).click()
  await expect(page.getByRole('progressbar',{name:'2 de 30 experiencias completadas'})).toHaveAttribute('value','2')
  await expect(page.getByRole('button',{name:/Próxima cita.*Una cita de película/})).toBeVisible()
+ if(audit){
+  await nav.getByRole('link',{name:'Avisos'}).click()
+  await capture('notices')
+ }
  await page.locator('#avisos').getByRole('button',{name:'Ver cita'}).click()
  await expect(page.locator('#appointment-request-1')).toBeFocused()
+ await capture('appointment')
  albumOpened=true
  await page.locator('#avisos').getByRole('button',{name:'Ver álbum'}).click()
  await expect(page.locator('#album-filter')).toBeFocused()
  await expect(page.locator('#album-filter')).toHaveValue('2')
+ await expect(page.locator('#album-filter option:checked')).toHaveText('002 · Un cafecito contigo')
+ await capture('album')
  await page.locator('#album-filter').selectOption('all')
  const toggle=page.getByRole('checkbox',{name:'Recordatorios internos de citas'})
  await expect(toggle).toBeChecked();await toggle.uncheck();await expect(toggle).not.toBeChecked();await expect.poll(()=>reminders).toBe(false)
