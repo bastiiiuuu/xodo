@@ -1,4 +1,4 @@
-import {selectArtwork,type Artwork} from './selectArtwork'
+import {inLibrary,selectArtwork,type Artwork} from './selectArtwork'
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type ChangeEvent} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {formatSantiago} from './dates'
@@ -49,7 +49,8 @@ export function MediaManager({client,role,userId,coupons,albumRefresh,galleryFil
   const [a,c]=await Promise.all([client.from('media_assets').select('id,owner_id,object_path,section,coupon_id,state,caption,position,revision,created_at,is_cover').order('position').order('created_at',{ascending:false}),client.from('coupon_completions').select('coupon_id').order('coupon_id')])
   if(version!==refreshVersion.current)return
   if(a.error||c.error)throw new Error('library unavailable')
-  const visible=(a.data??[]) as Asset[];setAssets(visible);setCompleted((c.data??[]) as Completion[])
+  const visible=((a.data??[]) as Asset[]).filter(inLibrary)
+  setAssets(visible);setCompleted((c.data??[]) as Completion[])
   const published=visible.filter(item=>item.state==='published')
   const paths=[...new Set(published.map(item=>item.object_path))]
   const byPath=new Map<string,string>()
