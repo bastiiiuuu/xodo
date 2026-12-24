@@ -31,3 +31,7 @@ Se verificaron los dos plazos de recordatorio, la cancelación de los trabajos a
 ## Prueba remota de la cola Web Push
 
 La transacción remote-push-queue.sql devolvió fixtures_rolled_back verdadero. Se verificó el registro idempotente de una suscripción sintética, la reserva exclusiva por el servicio, el reintento diferido un minuto y la baja tras simular un destino caducado. No hubo llamadas a proveedores. La prueba del navegador cubre permiso denegado, registro fallido y baja local fallida tras la retirada en servidor. No se ha verificado la entrega real.
+
+## Privacidad del navegador
+
+El HTML compilado incluye una política CSP y omite el encabezado Referer. Las fuentes y los scripts se sirven desde el sitio. La beta privada añade el origen HTTPS de Supabase para conexiones, imágenes y multimedia. La política permite estilos en línea para las animaciones. La etiqueta meta no proporciona protección contra la inclusión del sitio en marcos externos.

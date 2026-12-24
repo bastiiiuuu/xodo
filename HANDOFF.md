@@ -35,3 +35,5 @@ La interfaz experimental contiene controles para subir imágenes y audio desde e
 En un iPhone compatible, abre la vista previa HTTPS en Safari y usa Compartir → Añadir a pantalla de inicio. La instalación física y Web Push en iPhone aún no se han probado. Genera el QR de entrega solo después de confirmar la URL definitiva y completar la aplicación privada; por ahora no existe uno.
 
 Consulta [SECURITY.md](SECURITY.md) para los límites de seguridad y [TASKS.md](TASKS.md) para los trabajos pendientes. La función push no está configurada ni programada. Los recordatorios internos están programados y su primera ejecución terminó correctamente, aunque aún falta probar una cita real.
+
+La compilación pública local bajo /xodo/ pasó las dos pruebas de Chromium de instalación, desconexión y privacidad. La compilación privada pasó las diez pruebas en Chromium con Supabase simulado. Para repetir estas últimas, compilar con VITE_BASE_PATH=/, VITE_ENABLE_PRIVATE_BETA=true, VITE_SUPABASE_URL=https://xodo-test.invalid y VITE_SUPABASE_PUBLISHABLE_KEY=test-publishable-key y ejecutar `npx playwright test -c playwright.production.config.ts`. Este build de prueba nunca se publica.
