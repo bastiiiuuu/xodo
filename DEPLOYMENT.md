@@ -17,16 +17,18 @@ La migración `202612230012_internal_reminders.sql` crea la cola y el procesador
 
 La primera ejecución de la tarea terminó correctamente; aún falta comprobar una cita real. Una segunda tarea limpia cada día los registros de estas dos tareas con más de 14 días, sin afectar otros trabajos. Consulta resultados y fallos en Supabase Cron: https://supabase.com/docs/guides/cron/quickstart.
 
-## Emisor push (desplegado, no configurado)
+## Emisor push (configurado, en pruebas)
 
-La función `push-dispatch` requiere las variables de servidor `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`; aún no están configuradas. La clave privada nunca debe aparecer en Git, variables `VITE_` ni la aplicación cliente. `supabase/config.toml` desactiva la verificación JWT de plataforma porque el propio wrapper exige una clave secreta de servicio en `apikey`. Una prueba GET confirmó el rechazo de acceso anónimo y con clave pública, y la aceptación de la clave secreta sin enviar mensajes. No se ha creado ni programado la invocación externa.
+La función `push-dispatch` requiere las variables de servidor `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`; las tres están presentes. La clave privada nunca debe aparecer en Git, variables `VITE_` ni la aplicación cliente. `supabase/config.toml` desactiva la verificación JWT de plataforma porque el propio wrapper exige una clave secreta de servicio en `apikey`. Una prueba GET confirmó el rechazo de acceso anónimo y con clave pública, y la aceptación de la clave secreta sin enviar mensajes. La invocación manual con la cola vacía devolvió HTTP 200 sin trabajos ni errores de confirmación. Falta programar el envío periódico.
 
 Antes de considerar su activación, probar la autenticación de servicio, los límites de red saliente, la expiración de suscripciones y los reintentos con un proyecto y dispositivos de prueba. El aviso push no contiene texto privado. `ECE_KEYLOG` no debe habilitarse. La biblioteca aplica un timeout de inactividad de socket, no un límite total, y la entrega puede duplicarse tras una caída entre aceptación y confirmación.
 
 
 ## Activación controlada de Web Push
 
-En el proyecto vinculado, push-dispatch figura activa en versión 1. Las tareas de cron activas son xodo-internal-reminders y xodo-reminder-retention. No hay tarea de despacho, suscripciones ni secretos VAPID. La revisión automática bloqueó el aprovisionamiento de las claves. El flujo manual de Pages conserva push_beta apagado por defecto.
+En el proyecto vinculado, push-dispatch figura activa en versión 1. Las tareas de cron activas son xodo-internal-reminders y xodo-reminder-retention. Se verificó que la huella SHA-256 de la pública de GitHub coincide con la de Supabase. La compilación con acceso privado y push pasó. La respuesta con cola vacía no acredita entrega a un proveedor. El flujo manual de Pages conserva push_beta apagado por defecto.
+
+Para instalaciones nuevas, sin regenerar la pareja de la instalación activa, seguir estos pasos.
 
 1. Generar una sola pareja VAPID P-256 con una herramienta de confianza en un entorno privado. Conservar la pareja en el gestor de secretos del propietario. Evitar imprimir la privada en registros o pasarla como argumento de consola.
 2. En Supabase, Edge Functions → Secrets, registrar VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY en base64url sin relleno, junto con VAPID_SUBJECT como URL HTTPS de contacto del proyecto. No activar ECE_KEYLOG.

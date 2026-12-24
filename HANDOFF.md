@@ -18,7 +18,7 @@ Para comprobar el proyecto ejecuta `npm run build`, `npm run lint`, `npm run tes
 
 La beta privada incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. Está habilitada en el despliegue actual y desactivada por defecto en nuevas ejecuciones del workflow. Las 19 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó. Algunas pruebas con cuentas temporales y Storage real pasaron; faltan más pruebas integrales.
 
-Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La función de Web Push está desplegada para pruebas de autenticación, pero no tiene claves VAPID ni programación y no ha enviado notificaciones reales. No se incluyen fotografías personales ni música comercial.
+Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La función de Web Push está desplegada para pruebas de autenticación, con las claves VAPID configuradas. La tarea periódica sigue pendiente. No se incluyen fotografías personales ni música comercial.
 
 ## Antes de usarlo con datos reales
 

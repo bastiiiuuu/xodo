@@ -287,3 +287,7 @@ Las diez pruebas privadas de Playwright pasaron en Chromium y WebKit con API sim
 - [x] iPhone físico, muestra pública a 428 × 821. El propietario confirmó desplazamiento reversible, acceso al catálogo y giro de ida y vuelta sin recortes. Mediana y P95 de 17,0 ms.
 - [x] Mediciones de tablet en ambas orientaciones. El propietario aplazó la revisión física adicional hasta después del regalo.
 - [ ] Funciones privadas de iPhone, incluida entrega de avisos con el dispositivo bloqueado.
+
+### Verificación posterior de Web Push
+- [x] Verificar las tres entradas de servidor, la coincidencia de la pública de GitHub y la clave publicable de la aplicación. Comprobar GET sin autorización y con servicio, POST sin trabajos y compilación privada con push.
+- [ ] Confirmar recepción física y baja, activar el despacho periódico y comprobar la versión definitiva.
