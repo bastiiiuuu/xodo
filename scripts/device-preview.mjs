@@ -12,7 +12,7 @@ if(!isIPv4(host)||!Object.values(networkInterfaces()).flat().some(i=>i?.address=
 Object.assign(process.env,{VITE_BASE_PATH:'/xodo/',VITE_ENABLE_PRIVATE_BETA:'false',VITE_ENABLE_PUSH_BETA:'false',
  VITE_SUPABASE_URL:'',VITE_SUPABASE_PUBLISHABLE_KEY:'',VITE_VAPID_PUBLIC_KEY:'',VITE_DEVICE_CHECK:'true'})
 const outDir=await mkdtemp(join(tmpdir(),'xodo-device-'))
-const config={envFile:false,logLevel:'warn',build:{outDir,emptyOutDir:false}}
+const config={envDir:false,logLevel:'warn',build:{outDir,emptyOutDir:false}}
 let server
 try{
  await build(config)

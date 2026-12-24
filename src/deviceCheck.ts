@@ -2,6 +2,10 @@ export function installFrameCheck(){
  const start=document.createElement('button')
  start.style.cssText='position:fixed;z-index:9999;bottom:calc(8px + env(safe-area-inset-bottom));left:12px;max-width:calc(100vw - 24px);background:#241338;color:#fff;border:1px solid #ebcb96;border-radius:14px;padding:12px;font:14px system-ui'
  start.textContent='Medir introducción'
+ const style=document.createElement('style')
+ style.textContent='body:not(:has(.story-stage)) #device-measure{display:none}'
+ document.head.append(style)
+ start.id='device-measure'
  document.body.append(start)
  start.onclick=async()=>{
   if(!document.querySelector('.story-stage')){
