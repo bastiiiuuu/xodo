@@ -234,6 +234,26 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.getByRole('button',{name:'Actualizar biblioteca'}).click()
  await expect(page.locator('.obverse .artwork-image')).toHaveCount(1)
  await expect(page.getByText('No se pudo cargar la biblioteca. Inténtalo nuevamente.')).toHaveCount(0)
+ if(!audit){
+  const background=async(ms:number)=>page.evaluate(elapsed=>{
+   const now=Date.now
+   try{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true})
+    document.dispatchEvent(new Event('visibilitychange'))
+    Date.now=()=>now()+elapsed
+    Reflect.deleteProperty(document,'hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+   }finally{Date.now=now;Reflect.deleteProperty(document,'hidden')}
+  },ms)
+  await background(10000)
+  await expect(nav).toBeVisible()
+  await background(301000)
+  await expect(page.getByRole('button',{name:'Dígito 1',exact:true})).toBeVisible()
+  await expect(page.locator('.foil,.artwork-image,.media-preview,audio')).toHaveCount(0)
+  await enter('2468')
+  await expect(nav).toBeVisible()
+  expect(pinCalls).toBe(3)
+ }
  await page.getByRole('button',{name:'Salir',exact:true}).click()
  await page.getByRole('button',{name:'Ver vista previa del diseño'}).click()
  await page.getByRole('button',{name:'Saltar introducción'}).click()

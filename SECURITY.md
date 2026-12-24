@@ -35,3 +35,9 @@ La transacción remote-push-queue.sql devolvió fixtures_rolled_back verdadero. 
 ## Privacidad del navegador
 
 El HTML compilado incluye una política CSP y omite el encabezado Referer. Las fuentes y los scripts se sirven desde el sitio. La beta privada añade el origen HTTPS de Supabase para conexiones, imágenes y multimedia. La política permite estilos en línea para las animaciones. La etiqueta meta no proporciona protección contra la inclusión del sitio en marcos externos.
+
+## Regreso desde segundo plano
+
+La interfaz de la destinataria vuelve al PIN tras cinco minutos con el documento oculto o al recibir pagehide. Al regresar se comprueba también la hora por si el navegador suspendió los temporizadores. El bloqueo desmonta la interfaz privada y puede descartar cambios de formularios sin guardar. La sesión de Supabase sigue activa y los enlaces firmados conservan su vencimiento. Para terminar la sesión se debe usar Salir. El bloqueo no garantiza que el sistema operativo oculte las miniaturas de aplicaciones recientes.
+
+Se simuló el regreso tras diez segundos y tras más de cinco minutos en Chromium y WebKit, incluido el desbloqueo posterior con PIN. Falta validar suspensión y restauración reales en ambos teléfonos.

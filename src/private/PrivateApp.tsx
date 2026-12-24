@@ -59,6 +59,38 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  const currentUser=useRef<string|null>(null)
  const client=supabase
  const pinOk=role==='admin'||(role==='recipient'&&!!user&&pinUnlockedFor===user.id)
+ useEffect(()=>{
+  if(role!=='recipient'||!pinOk)return
+  let deadline:number|undefined
+  let timer:number|undefined
+  function lock(){
+   window.clearTimeout(timer)
+   setPinUnlockedFor(null)
+   setArtwork({coupons:{}})
+   setPortrait(false)
+  }
+  function visibility(){
+   if(document.hidden){
+    if(deadline!==undefined)return
+    const delay=5*60*1000
+    deadline=Date.now()+delay
+    timer=window.setTimeout(lock,delay)
+   }else if(deadline!==undefined){
+    // El navegador puede suspender los temporizadores en segundo plano.
+    window.clearTimeout(timer)
+    if(Date.now()>=deadline)lock()
+    deadline=undefined
+   }
+  }
+  visibility()
+  document.addEventListener('visibilitychange',visibility)
+  window.addEventListener('pagehide',lock)
+  return()=>{
+   window.clearTimeout(timer)
+   document.removeEventListener('visibilitychange',visibility)
+   window.removeEventListener('pagehide',lock)
+  }
+ },[role,pinOk])
  const story=usePrivateStory(client,pinOk?user?.id:undefined,pinOk?role:null)
  const load = useCallback(async()=>{
   if(!client) return
