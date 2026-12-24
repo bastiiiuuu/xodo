@@ -56,6 +56,7 @@ try{
  await page.getByLabel('Correo electrónico').fill(users[1].email)
  await page.getByLabel('Contraseña').fill(password)
  await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await page.getByRole('button',{name:'Ya uso una contraseña personal'}).click()
  await page.getByRole('button',{name:'Vincular mi cuenta'}).click()
  await page.getByRole('button',{name:'Dígito 1'}).waitFor()
  for(const digit of '0000')await page.getByRole('button',{name:`Dígito ${digit}`}).click()
@@ -77,6 +78,14 @@ try{
  assert.equal(response.status,200,'recipient cannot download published image')
  assert.deepEqual(Buffer.from(await response.arrayBuffer()),image)
  assert.ok((await clients.outsider.storage.from('xodo-private').createSignedUrl(objectPath,60)).error,'unlinked account can sign published image')
+ const missing=objectPath+'-absent'
+ const batch=check(await clients.recipient.storage.from('xodo-private').createSignedUrls([missing,objectPath],60),'sign photo batch')
+ const published=batch.find(row=>row.path===objectPath&&!row.error)
+ assert.ok(published?.signedUrl,'missing authorized photo in batch')
+ assert.equal(batch.filter(row=>row.signedUrl).length,1,'expected exactly one authorized photo')
+ const download=await fetch(published.signedUrl)
+ assert.equal(download.status,200,'batch photo download failed')
+ assert.deepEqual(Buffer.from(await download.arrayBuffer()),image)
  console.log('Auth, browser invitation and PIN, catalog access, private image upload and recipient download passed.')
 }finally{
  try{await browser?.close()}catch{console.error('Test browser cleanup failed');process.exitCode=1}
