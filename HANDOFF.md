@@ -41,3 +41,7 @@ La compilación pública local bajo /xodo/ pasó las dos pruebas de Chromium de 
 ## Primer acceso por invitación
 
 El administrador configura el PIN por separado y entrega en privado los datos de acceso. Al entrar con el enlace, la destinataria puede reemplazar la contraseña temporal antes de canjear la invitación. Si ya usa su propia contraseña, puede indicarlo y continuar. Esta elección es voluntaria y no demuestra una rotación obligatoria en Supabase. Tras cambiar la contraseña hay que usar la nueva aunque el enlace venza antes de completar la vinculación. Ambas rutas se probaron en Chromium y WebKit con autenticación simulada.
+
+## Renovación de la biblioteca
+
+La biblioteca solicita enlaces de 60 segundos por grupos de hasta 50 rutas publicadas. Cada respuesta se asocia por ruta, independientemente de su posición. En Chromium y WebKit con Storage simulado, 51 fotografías requirieron dos solicitudes de firma. Se verificó que una denegación individual al renovar cierra el visor de la fotografía afectada y conserva las otras. Falta comprobar la firma por lotes con Storage real y datos de prueba aislados.

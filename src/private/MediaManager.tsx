@@ -45,9 +45,23 @@ export function MediaManager({client,role,userId,coupons,galleryFilter,setGaller
   if(version!==refreshVersion.current)return
   if(a.error||c.error)throw new Error('library unavailable')
   const visible=(a.data??[]) as Asset[];setAssets(visible);setCompleted((c.data??[]) as Completion[])
-  const signed=await Promise.all(visible.filter(x=>x.state==='published').map(async x=>{try{const r=await client.storage.from('xodo-private').createSignedUrl(x.object_path,60);return [x.id,r.data?.signedUrl] as const}catch{return [x.id,undefined] as const}}))
-  if(version!==refreshVersion.current)return
-  const links=Object.fromEntries(signed.filter((pair):pair is readonly [string,string]=>!!pair[1]))
+  const published=visible.filter(item=>item.state==='published')
+  const paths=[...new Set(published.map(item=>item.object_path))]
+  const byPath=new Map<string,string>()
+  for(let offset=0;offset<paths.length;offset+=50){
+   const batch=paths.slice(offset,offset+50)
+   const result=await client.storage.from('xodo-private').createSignedUrls(batch,60)
+   if(version!==refreshVersion.current)return
+   if(result.error)throw result.error
+   for(const item of result.data){
+    if(!item.error&&item.path&&item.signedUrl&&batch.includes(item.path))byPath.set(item.path,item.signedUrl)
+   }
+  }
+  const links:Record<string,string>={}
+  for(const item of published){
+   const url=byPath.get(item.object_path)
+   if(url)links[item.id]=url
+  }
   setUrls(links)
   setViewing(previous=>previous&&links[previous.id]?visible.find(item=>item.id===previous.id)??null:null)
   setStatus(current=>current==='No se pudo cargar la biblioteca. Inténtalo nuevamente.'?'':current)
