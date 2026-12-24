@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the Xodó push queue every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+Unit=xodo-push.service
+
+[Install]
+WantedBy=timers.target

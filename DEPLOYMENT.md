@@ -33,3 +33,14 @@ En el proyecto vinculado, push-dispatch figura activa en versión 1. Las tareas 
 3. En GitHub, Settings → Secrets and variables → Actions → Variables, registrar únicamente VITE_VAPID_PUBLIC_KEY con la misma pública. El flujo valida la clave y requiere private_beta si se selecciona push_beta.
 4. Antes del lanzamiento, probar una compilación aislada con VITE_ENABLE_PUSH_BETA=true, la pública y una cuenta de prueba autorizada. Suscribir el dispositivo por decisión de su titular. Probar el envío de un aviso genérico con el dispositivo bloqueado y revisar reintentos, baja y expiración.
 5. Tras validar el envío, programar en un entorno de servidor protegido la invocación POST de /functions/v1/push-dispatch con la clave secreta de servicio en la cabecera apikey cargada desde un almacén seguro. Nunca guardar esa cabecera en cron.job, Git, el cliente ni las trazas. Verificar la cola antes de activar el envío periódico.
+
+### Tarea periódica de servidor
+
+La carpeta supabase/operations/push contiene una opción de ejecución con Node 24 y systemd. Es independiente de Pages. La revisión local comprobó las peticiones simuladas y las respuestas de error. No se ha instalado en un servidor ni probado bajo systemd.
+
+1. En un servidor Linux de confianza con systemd y soporte para LoadCredential, instalar los dos archivos .mjs en /opt/xodo y las unidades xodo-push.service y xodo-push.timer en /etc/systemd/system. Los archivos y sus carpetas deben pertenecer a root y solo root podrá modificarlos. Comprobar que Node se encuentra en /usr/bin/node.
+2. Guardar únicamente XODO_PROJECT_REF con la referencia del proyecto de veinte caracteres en /etc/xodo/project.conf. En /etc/xodo/dispatcher, aprovisionar mediante el gestor de secretos una clave secreta de backend del mismo proyecto, como texto sin comillas. Usar permisos 0600 y dueño root para ambos archivos. La clave tiene permisos elevados. Nunca copiarla al repositorio, a la terminal, a Pages ni a la configuración del navegador.
+3. Ejecutar systemd-analyze verify sobre ambas unidades y systemctl daemon-reload. Con la cola aislada y solo un aviso de prueba autorizado, ejecutar systemctl start xodo-push.service una vez. Verificar la recepción y la baja desde el dispositivo. El recuento de trabajos reservados en el registro del servicio no acredita la entrega.
+4. Tras validar el envío y eliminar los datos de prueba, activar una sola instancia mediante systemctl enable --now xodo-push.timer. Revisar systemctl list-timers xodo-push.timer y el panel administrativo. Para detener futuras ejecuciones usar systemctl disable --now xodo-push.timer. Si hay errores, revisar la función y la cola sin imprimir secretos ni repetir manualmente envíos aceptados.
+
+La tarea reserva como máximo cinco avisos por minuto. Las reprogramaciones de los intentos son responsabilidad de la cola SQL. El proceso rechaza redirecciones, termina a los 25 segundos de espera HTTP y nunca registra la respuesta del proveedor.
