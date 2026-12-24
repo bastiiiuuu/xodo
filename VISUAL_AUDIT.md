@@ -41,3 +41,7 @@ Con npm run build y node scripts/measure-intro.mjs se midieron 180 intervalos re
 ## Contacto en cupones
 
 En 360 × 800, Chromium y WebKit pasaron los cuatro escenarios de `tests/e2e/touch.spec.ts` con movimiento estándar y reducido. Playwright simula los toques para girar y volver. Los eventos sintéticos de arrastre y cancelación verifican el cambio de luz, el límite de inclinación de 5° horizontal y 4,5° vertical y la restauración del reflejo. Se comprobó también el bloqueo del foco en la cara oculta. Queda pendiente la sensación del gesto en dispositivos físicos.
+
+## Estados de canje
+
+En Chromium y WebKit con datos simulados se comprobaron los sellos de disponible, confirmado, cambio pendiente y completado, y el cambio a solicitado tras reintentar una solicitud. Solo el disponible ofreció elegir fecha. La captura de WebKit del cupón 004 mostró el sello completo con margen y el icono de giro separado. La descripción abreviada de esa prueba pertenece al catálogo simulado.

@@ -24,7 +24,16 @@ section .coupon-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,272p
 .plate strong {font:600 26px/1.12 'Playfair Display',serif;text-wrap:balance}
 .plate .serial,.seal {display:flex;align-items:center;justify-content:space-between;width:100%;color:#fff;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
 .seal {padding-top:15px;border-top:1px dashed #fff5;color:#ebcb96}
-.seal[data-done=true]{color:#abf7dc}
+.seal>span{display:inline-flex;align-items:center;gap:7px;letter-spacing:.08em}
+.seal svg{flex-shrink:0}
+.foil[data-phase=locked]{--seal:#d4cadf}
+.foil[data-phase=available]{--seal:#ffdf99}
+.foil[data-phase=requested]{--seal:#ffc3dc}
+.foil[data-phase=confirmed]{--seal:#99e6ff}
+.foil[data-phase=rescheduled]{--seal:#e2bdff}
+.foil[data-phase=completed]{--seal:#abf7dc}
+.foil[data-phase] .seal,.foil[data-phase] .reverse b{color:var(--seal)}
+.foil[data-phase=completed] .seal>span{outline:1px solid currentColor;outline-offset:5px;border-radius:3px;margin-left:6px}
 .cameo {display:grid;place-items:center;flex:1;width:100%;filter:drop-shadow(0 9px 10px #10062066)}
 .cameo>span {width:min(100%,204px);aspect-ratio:1;background-repeat:no-repeat;mask-image:radial-gradient(ellipse,#000 62%,#000d 74%,transparent 88%),linear-gradient(90deg,transparent,#000 5% 95%,transparent),linear-gradient(transparent,#000 5% 95%,transparent);mask-composite:intersect}
 .plate.reverse {transform:rotateY(180deg);font-size:14px;line-height:1.45}

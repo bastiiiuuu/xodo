@@ -1,11 +1,18 @@
 import {ArtworkImage} from './private/Artwork'
 import {CouponArt} from './art/CouponArt'
 import {useLayoutEffect, useRef, useState, type PointerEvent} from 'react'
-import {RotateCw} from 'lucide-react'
+import {BadgeCheck,CalendarCheck,CalendarClock,Clock,LockKeyhole,RotateCw,Sparkles} from 'lucide-react'
 import {notice} from './coupons'
 import './foil.css'
 
+const statusIcons = {
+  locked:LockKeyhole, available:Sparkles, requested:Clock,
+  confirmed:CalendarCheck, rescheduled:CalendarClock, completed:BadgeCheck
+}
+export type CouponPhase = keyof typeof statusIcons
+
 type Props = {
+  phase?:CouponPhase
   coupon: {id:number; name:string; category:string; experience:string}
   image?:string
   hours:number
@@ -31,7 +38,7 @@ function reset(event:PointerEvent<HTMLElement>) {
   for (const key of ['--lx','--ly','--pitch','--yaw']) event.currentTarget.style.removeProperty(key)
 }
 
-export function HolographicCoupon({coupon:c,image,hours,status,unlimited,completed,preview,choose,memories}:Props) {
+export function HolographicCoupon({coupon:c,image,hours,status,phase,unlimited,completed,preview,choose,memories}:Props) {
   const [back,setBack] = useState(false)
   const frontButton = useRef<HTMLButtonElement>(null)
   const returnButton = useRef<HTMLButtonElement>(null)
@@ -51,8 +58,9 @@ export function HolographicCoupon({coupon:c,image,hours,status,unlimited,complet
     }
     changing.current=false
   },[back])
+  const StatusIcon = phase && statusIcons[phase]
   const serial = 'Nº '+String(c.id).padStart(3,'0')
-  return <article className="foil" data-category={c.category} data-back={back}
+  return <article className="foil" data-category={c.category} data-phase={phase} data-back={back}
     onPointerDown={reflect} onPointerMove={reflect} onPointerLeave={reset} onPointerCancel={reset}
     onPointerUp={e=>{if(e.pointerType!=='mouse')reset(e)}}
     onKeyDown={e=>{if(back && e.key==='Escape')turn(false)}}>
@@ -61,7 +69,7 @@ export function HolographicCoupon({coupon:c,image,hours,status,unlimited,complet
         <span className="serial">{serial}<span>{c.category}</span></span>
         <ArtworkImage url={image}><CouponArt id={c.id}/></ArtworkImage>
         <strong>{c.name}</strong><span>{c.experience}</span>
-        <span className="seal" data-done={!!completed}>{status}<RotateCw size={18}/></span>
+        <span className="seal" data-done={!!completed}><span>{StatusIcon&&<StatusIcon size={17} aria-hidden="true"/>}{status}</span><RotateCw size={18} aria-hidden="true"/></span>
       </button>
       <section className="plate reverse" aria-label={'Detalles de '+c.name} inert={!back} aria-hidden={!back}>
         <button ref={returnButton} onClick={()=>turn(false)} className="serial">{serial} · Volver <RotateCw size={18}/></button>
