@@ -45,7 +45,7 @@ try{
  runSql(`insert into public.user_roles(user_id,role) values ('${users[0].id}','admin');`)
  if(isolated){
   // The album and reminder tests require an administrator but no linked recipient.
-  for(const name of ['album-notification','avatar-smoke','pin-media-smoke','push-queue','reminder-smoke','rls-smoke']){
+  for(const name of ['album-notification','avatar-smoke','pin-media-smoke','push-queue','push-tickets','reminder-smoke','rls-smoke']){
    const sql=readFileSync(new URL('../supabase/tests/remote-'+name+'.sql',import.meta.url),'utf8')
    const output=runSql(sql)
    if(sql.includes('fixtures_rolled_back'))assert.equal(output.split('\n').at(-1),'t',name+' rollback check')

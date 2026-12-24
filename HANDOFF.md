@@ -4,7 +4,7 @@
 
 El [PR de rediseño](https://github.com/bastiiiuuu/xodo/pull/1) contiene los cambios sin publicar y capturas de la interfaz. Las ilustraciones propias se muestran por defecto. La biblioteca privada permite sustituir el arte de cada cupón y añadir un retrato. La destinataria decide si lo muestra durante la sesión. Los enlaces firmados de la biblioteca duran 60 segundos y se renuevan antes de vencer.
 
-El PIN y el regalo final están configurados. El cupón 031 permanece bloqueado. Sigue pendiente el canje de la invitación de la destinataria y todavía no hay dispositivos suscritos. El bloqueo tras cinco errores se validó con datos temporales y reversión. Las tareas internas de recordatorios estaban activas. La función de despacho existe, pero requiere claves y programación. No hay confirmación de entrega en teléfonos reales.
+El PIN y el regalo final están configurados. El cupón 031 permanece bloqueado. Sigue pendiente el canje de la invitación de la destinataria y todavía no hay dispositivos suscritos. El bloqueo tras cinco errores se validó con datos temporales y reversión. Las tareas internas de recordatorios estaban activas. La función de despacho está configurada y programada. No hay confirmación de entrega en teléfonos reales.
 
 ## Ver la vista previa en este computador
 
@@ -18,7 +18,7 @@ Para comprobar el proyecto ejecuta `npm run build`, `npm run lint`, `npm run tes
 
 La beta privada incluye código para inicio de sesión con Supabase, invitación, PIN, introducción, 30 experiencias, calendario, solicitudes, panel administrativo, fotografías, música, notificaciones internas y momento secreto. Está habilitada en el despliegue actual y desactivada por defecto en nuevas ejecuciones del workflow. Las 19 migraciones y el catálogo de 30 experiencias se aplicaron al proyecto remoto Xodó. Algunas pruebas con cuentas temporales y Storage real pasaron; faltan más pruebas integrales.
 
-Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La función de Web Push está desplegada para pruebas de autenticación, con las claves VAPID configuradas. La tarea periódica sigue pendiente. No se incluyen fotografías personales ni música comercial.
+Hay una PWA preparada para mostrar un aviso cuando no hay conexión y un workflow manual que publicó la vista previa en GitHub Pages. La función de Web Push está desplegada para pruebas de autenticación, con las claves VAPID configuradas. El programador de Supabase está activo. No se incluyen fotografías personales ni música comercial.
 
 ## Antes de usarlo con datos reales
 
@@ -57,3 +57,7 @@ El propietario comunicó mediciones de la tablet en ambas orientaciones y aplaz�
 El registro de avisos comprueba la ruta de Xodó y el archivo sw.js activo. Pasaron los cinco escenarios simulados en Chromium, incluidos dos con un servicio ajeno. La entrega real sigue pendiente.
 
 Chromium recibió un mensaje sintético mediante CDP en el sw.js del build bajo /xodo/. Se interceptó showNotification para verificar todos los campos enviados al sistema. No se observó la pantalla de bloqueo ni se usó un proveedor de entrega real.
+
+## Prueba física de avisos y baja
+
+Microsoft Edge en Windows mostró el aviso genérico de Xodó después de registrar el navegador local. El usuario confirmó la baja. La base quedó sin suscripciones ni trabajos. La suscripción es específica del navegador y origen. En la página publicada volver a registrarse desde Notificaciones. En iPhone entrar desde el icono de pantalla de inicio. No se ha probado aún la recepción en iOS.

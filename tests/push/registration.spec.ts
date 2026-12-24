@@ -51,7 +51,7 @@ test('permiso explícito y registro en '+mode,async({page})=>{
  await expect(page.getByRole('button',{name:'Registrar este dispositivo'})).toBeVisible()
  expect(await page.evaluate(()=>(window as any).__permissionCalls.count)).toBe(0)
  await page.getByRole('button',{name:'Registrar este dispositivo'}).click()
- await expect(page.getByText('Dispositivo registrado para pruebas. La entrega aún no está activada.')).toBeVisible()
+ await expect(page.getByText('Dispositivo registrado. Recibirás avisos sin detalles privados.')).toBeVisible()
  expect(registrations).toBe(1);expect(await page.evaluate(()=>(window as any).__permissionCalls.count)).toBe(1)
  await page.getByRole('button',{name:'Retirar este dispositivo'}).click();await expect(page.getByText('Dispositivo retirado.')).toBeVisible();expect(removals).toBe(1)
  const register=page.getByRole('button',{name:'Registrar este dispositivo'})

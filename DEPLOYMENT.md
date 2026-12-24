@@ -17,16 +17,16 @@ La migración `202612230012_internal_reminders.sql` crea la cola y el procesador
 
 La primera ejecución de la tarea terminó correctamente; aún falta comprobar una cita real. Una segunda tarea limpia cada día los registros de estas dos tareas con más de 14 días, sin afectar otros trabajos. Consulta resultados y fallos en Supabase Cron: https://supabase.com/docs/guides/cron/quickstart.
 
-## Emisor push (configurado, en pruebas)
+## Emisor push y programación en Supabase
 
-La función `push-dispatch` requiere las variables de servidor `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`; las tres están presentes. La clave privada nunca debe aparecer en Git, variables `VITE_` ni la aplicación cliente. `supabase/config.toml` desactiva la verificación JWT de plataforma porque el propio wrapper exige una clave secreta de servicio en `apikey`. Una prueba GET confirmó el rechazo de acceso anónimo y con clave pública, y la aceptación de la clave secreta sin enviar mensajes. La invocación manual con la cola vacía devolvió HTTP 200 sin trabajos ni errores de confirmación. Falta programar el envío periódico.
+La función `push-dispatch` requiere las variables de servidor `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`; las tres están presentes. La clave privada nunca debe aparecer en Git, variables `VITE_` ni la aplicación cliente. `supabase/config.toml` desactiva la verificación JWT de plataforma porque el emisor valida una clave de servicio o consume una autorización de un solo uso emitida por el programador. Una prueba GET confirmó el rechazo de acceso anónimo y con clave pública, y la aceptación de la clave secreta sin enviar mensajes. La invocación manual con la cola vacía devolvió HTTP 200 sin trabajos ni errores de confirmación. El envío periódico está activo en Supabase.
 
 Antes de considerar su activación, probar la autenticación de servicio, los límites de red saliente, la expiración de suscripciones y los reintentos con un proyecto y dispositivos de prueba. El aviso push no contiene texto privado. `ECE_KEYLOG` no debe habilitarse. La biblioteca aplica un timeout de inactividad de socket, no un límite total, y la entrega puede duplicarse tras una caída entre aceptación y confirmación.
 
 
 ## Activación controlada de Web Push
 
-En el proyecto vinculado, push-dispatch figura activa en versión 1. Las tareas de cron activas son xodo-internal-reminders y xodo-reminder-retention. Se verificó que la huella SHA-256 de la pública de GitHub coincide con la de Supabase. La compilación con acceso privado y push pasó. La respuesta con cola vacía no acredita entrega a un proveedor. El flujo manual de Pages conserva push_beta apagado por defecto.
+En el proyecto vinculado, push-dispatch está activa. Las tareas de cron son xodo-internal-reminders, xodo-reminder-retention, xodo-push y xodo-push-retention. Se verificó que la huella SHA-256 de la pública de GitHub coincide con la de Supabase. La compilación con acceso privado y push pasó. La respuesta con cola vacía no acredita entrega a un proveedor. El flujo manual de Pages conserva push_beta apagado por defecto.
 
 Para instalaciones nuevas, sin regenerar la pareja de la instalación activa, seguir estos pasos.
 
@@ -36,7 +36,13 @@ Para instalaciones nuevas, sin regenerar la pareja de la instalación activa, se
 4. Antes del lanzamiento, probar una compilación aislada con VITE_ENABLE_PUSH_BETA=true, la pública y una cuenta de prueba autorizada. Suscribir el dispositivo por decisión de su titular. Probar el envío de un aviso genérico con el dispositivo bloqueado y revisar reintentos, baja y expiración.
 5. Tras validar el envío, programar en un entorno de servidor protegido la invocación POST de /functions/v1/push-dispatch con la clave secreta de servicio en la cabecera apikey cargada desde un almacén seguro. Nunca guardar esa cabecera en cron.job, Git, el cliente ni las trazas. Verificar la cola antes de activar el envío periódico.
 
-### Tarea periódica de servidor
+### Programador activo
+
+En un proyecto nuevo, aplicar las migraciones, desplegar push-dispatch y ejecutar supabase/operations/push/hosted.sql como postgres. Probar con la cola vacía mediante `select xodo_ops.dispatch_due('REFERENCIA',true)`. Verificar que net._http_response para ese identificador devuelve 200 sin reservas ni fallos. Tras comprobar la recepción real, sustituir PROJECT_REF en supabase/operations/push/schedule.sql por la referencia del proyecto y ejecutar una sola vez. La instalación actual ya está programada.
+
+Cada minuto xodo-push revisa trabajos pendientes y reservas vencidas. Solo llama al emisor cuando hay trabajo. La autorización expira en 45 segundos y se consume de manera atómica. Para detener nuevos envíos automáticos, ejecutar `select cron.unschedule('xodo-push')`. La tarea de retención elimina los registros de ejecución de más de 14 días. No activar simultáneamente el temporizador externo.
+
+### Alternativa de servidor sin instalar
 
 La carpeta supabase/operations/push contiene una opción de ejecución con Node 24 y systemd. Es independiente de Pages. La revisión local comprobó las peticiones simuladas y las respuestas de error. No se ha instalado en un servidor ni probado bajo systemd.
 

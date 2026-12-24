@@ -51,7 +51,7 @@ export function PushSettings({client}:{client:SupabaseClient}){
    if(!json.endpoint||!json.keys?.p256dh||!json.keys.auth){throw new Error('invalid subscription')}
    const result=await client.rpc('register_push_subscription',{p_endpoint:json.endpoint,p_p256dh:json.keys.p256dh,p_auth:json.keys.auth})
    if(result.error){throw result.error}
-   setActive(true);setStatus('Dispositivo registrado para pruebas. La entrega aún no está activada.')
+   setActive(true);setStatus('Dispositivo registrado. Recibirás avisos sin detalles privados.')
   }catch{
    if(created&&!await unsubscribe(created)){
     setStatus('No se pudo completar el registro. Revisa los permisos de notificaciones del navegador antes de volver a intentarlo.')
@@ -81,5 +81,5 @@ export function PushSettings({client}:{client:SupabaseClient}){
  </section>
  if(!supported)return <p>Este navegador no admite las funciones necesarias para notificaciones push.</p>
  if(!checking&&!ready)return <p role="status">El servicio de avisos de Xodó aún no está listo. Vuelve a abrir la aplicación para reintentar.</p>
- return <div className="push-settings"><p>Push experimental. En iPhone requiere un sistema compatible y la aplicación añadida a la pantalla de inicio. El envío aún no está activado.</p><button disabled={busy||checking} onClick={()=>void(active?disable():enable())}>{checking?'Comprobando dispositivo…':active?'Retirar este dispositivo':'Registrar este dispositivo'}</button><p role="status">{status}</p></div>
+ return <div className="push-settings"><p>Recibe un aviso cuando haya novedades. En iPhone, abre Xodó desde la pantalla de inicio.</p><button disabled={busy||checking} onClick={()=>void(active?disable():enable())}>{checking?'Comprobando dispositivo…':active?'Retirar este dispositivo':'Registrar este dispositivo'}</button><p role="status">{status}</p></div>
 }

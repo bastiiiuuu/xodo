@@ -1,5 +1,5 @@
 [functions.push-dispatch]
-# The function validates the secret API key itself via withSupabase({auth:'secret'}).
+# Require service authentication or an unexpired single-use scheduler ticket inside the function.
 verify_jwt = false
 
 [auth]

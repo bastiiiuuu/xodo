@@ -291,3 +291,5 @@ Las diez pruebas privadas de Playwright pasaron en Chromium y WebKit con API sim
 ### Verificación posterior de Web Push
 - [x] Verificar las tres entradas de servidor, la coincidencia de la pública de GitHub y la clave publicable de la aplicación. Comprobar GET sin autorización y con servicio, POST sin trabajos y compilación privada con push.
 - [ ] Confirmar recepción física y baja, activar el despacho periódico y comprobar la versión definitiva.
+
+- [x] Recepción física en Windows y baja verificada. Corregidos los filtros para el servicio de Microsoft. La tarea xodo-push está activa y se comprobó una ejecución correcta. Una petición desde pg_net con cola vacía devolvió 200. Una petición anónima, una con clave pública y una con autorización inventada devolvieron 401.

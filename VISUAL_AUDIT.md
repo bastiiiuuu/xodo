@@ -83,3 +83,7 @@ En Chromium, al pasar de 800 × 1280 a 1280 × 800 con el cupón 024 abierto, el
 
 La muestra pública registró intervalos típicos cortos, con pausas más largas en vertical. Se añadieron ambos tamaños a Playwright. El propietario aplazó las comprobaciones físicas adicionales de la tablet hasta después del regalo. Quedan sin verificar el giro de cupones en la tablet y el efecto físico de la preparación anticipada de las capas.
 Pasaron los cuatro recorridos de Chromium y WebKit en ambos tamaños. Se revisaron las hojas de Chromium vertical y WebKit horizontal. Las fotos pasan de dos filas a una y el reverso conserva el acceso al álbum. Las comprobaciones simuladas no demuestran una mejora de los intervalos físicos.
+
+## Aviso real en Windows
+
+La captura aportada por el propietario muestra el aviso de Microsoft Edge en la esquina inferior derecha con el icono, el nombre de Xodó y el texto genérico completo. La tarjeta del sistema no reproduce el tipo de evento visible dentro del panel privado. El texto anterior del panel seguía indicando que el envío estaba desactivado. Se actualizó al habilitar la tarea periódica. La captura permanece fuera del repositorio.
