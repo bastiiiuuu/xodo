@@ -1,7 +1,7 @@
 import {useState,type FormEvent} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 
-export function PasswordSettings({client}:{client:SupabaseClient}){
+export function PasswordSettings({client,onSaved}:{client:SupabaseClient;onSaved?:()=>void}){
  const [password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[status,setStatus]=useState('')
  async function save(event:FormEvent){
   event.preventDefault();setStatus('')
@@ -9,6 +9,7 @@ export function PasswordSettings({client}:{client:SupabaseClient}){
   setBusy(true)
   try{
    const {error}=await client.auth.updateUser({password})
+   if(!error)onSaved?.()
    setStatus(error?'No se pudo cambiar la contraseña. Inténtalo nuevamente.':'Contraseña actualizada.')
   }catch{setStatus('No se pudo cambiar la contraseña. Comprueba tu conexión.')}
   finally{setPassword('');setConfirmation('');setBusy(false)}

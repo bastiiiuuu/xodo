@@ -150,7 +150,7 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  {!user&&!busy&&<form className="private-panel login-form" onSubmit={e=>void signIn(e)}><h2>Iniciar sesión</h2><label>Correo electrónico<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Contraseña<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" type="submit">Entrar</button><p>La cuenta debe estar creada y autorizada previamente en Supabase.</p></form>}
  {busy&&<p role="status">Un momento…</p>}
  {user&&!role&&!busy&&<button className="secondary" onClick={()=>void signOut()}>Cerrar sesión</button>}
- {user&&!role&&!busy&&invitationToken&&<InvitationClaim client={client} token={invitationToken} onAccepted={()=>{setError('');setRole('recipient');onInvitationConsumed()}}/>}
+ {user&&!role&&!busy&&invitationToken&&<InvitationClaim key={user.id} client={client} token={invitationToken} onAccepted={()=>{setError('');setRole('recipient');onInvitationConsumed()}}/>}
  {user&&role&&<><div className="private-toolbar"><span>{role==='admin'?'Administrador':'Destinataria'}</span><button className="secondary" onClick={()=>void load()}>Actualizar</button></div>
  {role==='recipient'&&<RecipientOverview client={client} count={progress} coupons={coupons} requests={requests} avatar={avatar} portrait={portrait?artwork.avatar:undefined}/>}
  {role==='recipient'&&<RecipientCatalog artwork={artwork.coupons} onMemories={id=>{

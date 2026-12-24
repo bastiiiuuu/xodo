@@ -1,3 +1,4 @@
+import {PasswordSettings} from './PasswordSettings'
 import {useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 export function InvitationAdmin({client}:{client:SupabaseClient}){
@@ -16,6 +17,14 @@ export function InvitationAdmin({client}:{client:SupabaseClient}){
 }
 export function InvitationClaim({client,token,onAccepted}:{client:SupabaseClient;token:string;onAccepted:()=>void}){
  const [status,setStatus]=useState(''),[busy,setBusy]=useState(false)
+ const [step,setStep]=useState<'choose'|'change'|'updated'|'personal'>('choose')
+ if(step==='choose')return <section className="private-panel">
+  <h2>Tu cuenta de Xodó</h2>
+  <p>Si recibiste una contraseña temporal, cámbiala antes de vincular tu cuenta. Elige una que solo tú conozcas. Después de vincular tu cuenta, necesitarás el PIN de cuatro dígitos que te dará Bastian.</p>
+  <button onClick={()=>setStep('change')}>Cambiar contraseña temporal</button>
+  <button className="secondary" onClick={()=>setStep('personal')}>Ya uso una contraseña personal</button>
+ </section>
+ if(step==='change')return <PasswordSettings client={client} onSaved={()=>setStep('updated')}/>
  async function claim(){
   setBusy(true);setStatus('')
   try{const {data,error}=await client.rpc('redeem_recipient_invitation',{p_token:token})
@@ -25,5 +34,5 @@ export function InvitationClaim({client,token,onAccepted}:{client:SupabaseClient
   }catch{setStatus('No se pudo vincular. Inténtalo nuevamente.')}
   finally{setBusy(false)}
  }
- return <section className="private-panel"><h2>Vincular invitación</h2><p>Usa el enlace privado con tu cuenta confirmada para acceder a Xodó.</p><button disabled={busy} onClick={()=>void claim()}>Vincular mi cuenta</button><p role="status">{status}</p></section>
+ return <section className="private-panel"><h2>Vincular invitación</h2>{step==='updated'&&<p role="status">Contraseña actualizada. Usa la nueva la próxima vez que entres.</p>}<p>Usa el enlace privado con tu cuenta confirmada para acceder a Xodó.</p><button disabled={busy} onClick={()=>void claim()}>Vincular mi cuenta</button><p role="status">{status}</p></section>
 }

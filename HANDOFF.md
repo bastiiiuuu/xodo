@@ -37,3 +37,7 @@ En un iPhone compatible, abre la vista previa HTTPS en Safari y usa Compartir �
 Consulta [SECURITY.md](SECURITY.md) para los límites de seguridad y [TASKS.md](TASKS.md) para los trabajos pendientes. La función push no está configurada ni programada. Los recordatorios internos están programados y su primera ejecución terminó correctamente, aunque aún falta probar una cita real.
 
 La compilación pública local bajo /xodo/ pasó las dos pruebas de Chromium de instalación, desconexión y privacidad. La compilación privada pasó las diez pruebas en Chromium con Supabase simulado. Para repetir estas últimas, compilar con VITE_BASE_PATH=/, VITE_ENABLE_PRIVATE_BETA=true, VITE_SUPABASE_URL=https://xodo-test.invalid y VITE_SUPABASE_PUBLISHABLE_KEY=test-publishable-key y ejecutar `npx playwright test -c playwright.production.config.ts`. Este build de prueba nunca se publica.
+
+## Primer acceso por invitación
+
+El administrador configura el PIN por separado y entrega en privado los datos de acceso. Al entrar con el enlace, la destinataria puede reemplazar la contraseña temporal antes de canjear la invitación. Si ya usa su propia contraseña, puede indicarlo y continuar. Esta elección es voluntaria y no demuestra una rotación obligatoria en Supabase. Tras cambiar la contraseña hay que usar la nueva aunque el enlace venza antes de completar la vinculación. Ambas rutas se probaron en Chromium y WebKit con autenticación simulada.
