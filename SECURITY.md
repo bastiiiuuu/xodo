@@ -13,3 +13,11 @@ El asesor de Supabase identificó una función de plataforma ejecutable por usua
 Web Push permanece experimental: su función de envío está desplegada, pero no tiene claves VAPID ni programación, y no se han probado proveedores o dispositivos reales. Una prueba GET confirmó que rechaza accesos sin credencial y reconoce la autenticación de servicio sin enviar avisos. Las suscripciones, claves y enlaces de acceso no deben registrarse. Una entrega aceptada por el proveedor puede repetirse si falla la confirmación posterior.
 
 El repositorio y GitHub Pages son públicos por elección del usuario. Nunca incluyas contraseñas, claves privilegiadas, enlaces de invitación, fotografías personales ni contenido secreto en el repositorio o en el artefacto de Pages. La clave publicable de Supabase no es una clave de servicio y no sustituye a RLS.
+
+## Comprobación del acceso en el proyecto vinculado
+
+La prueba remota de supabase/tests/remote-pin-media-smoke.sql usa una única transacción con identidades de prueba. Solo es aplicable antes de asignar el rol de destinataria y configurar el PIN. Se ejecutó completa con reversión confirmada. Una consulta independiente posterior encontró cero perfiles de destinataria, cero PIN, cero archivos de prueba en media_assets y cero intentos de la cuenta sintética.
+
+Se comprobó que el quinto error bloquea durante quince minutos, que el código correcto durante el bloqueo se rechaza y que se acepta al simular la expiración en la fila de prueba. La destinataria no pudo consultar la tabla del PIN ni modificarlo. Descubrir la estrella sin completar las experiencias no autorizó la lectura del regalo. Una identidad sin rol no vio los metadatos de fotos y la destinataria solo vio la muestra publicada. No se subieron archivos. La descarga por URL firmada, la expiración efectiva del enlace y el acceso con sesiones reales siguen pendientes.
+
+La consulta de catálogo encontró RLS habilitado en todas las tablas públicas. El único procedimiento con privilegios del propietario ejecutable por anon fue rls_auto_enable(), de tipo event_trigger. El PIN es una interacción adicional tras Auth. Las políticas de acceso se basan en identidad y rol, no en haber introducido el PIN.

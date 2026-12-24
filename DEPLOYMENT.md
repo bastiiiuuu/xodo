@@ -23,3 +23,13 @@ La función `push-dispatch` requiere las variables de servidor `VAPID_PUBLIC_KEY
 
 Antes de considerar su activación, probar la autenticación de servicio, los límites de red saliente, la expiración de suscripciones y los reintentos con un proyecto y dispositivos de prueba. El aviso push no contiene texto privado. `ECE_KEYLOG` no debe habilitarse. La biblioteca aplica un timeout de inactividad de socket, no un límite total, y la entrega puede duplicarse tras una caída entre aceptación y confirmación.
 
+
+## Activación controlada de Web Push
+
+En el proyecto vinculado, push-dispatch figura activa en versión 1. Las tareas de cron activas son xodo-internal-reminders y xodo-reminder-retention. No hay tarea de despacho, suscripciones ni secretos VAPID. La revisión automática bloqueó el aprovisionamiento de las claves. El flujo manual de Pages conserva push_beta apagado por defecto.
+
+1. Generar una sola pareja VAPID P-256 con una herramienta de confianza en un entorno privado. Conservar la pareja en el gestor de secretos del propietario. Evitar imprimir la privada en registros o pasarla como argumento de consola.
+2. En Supabase, Edge Functions → Secrets, registrar VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY en base64url sin relleno, junto con VAPID_SUBJECT como URL HTTPS de contacto del proyecto. No activar ECE_KEYLOG.
+3. En GitHub, Settings → Secrets and variables → Actions → Variables, registrar únicamente VITE_VAPID_PUBLIC_KEY con la misma pública. El flujo valida la clave y requiere private_beta si se selecciona push_beta.
+4. Antes del lanzamiento, probar una compilación aislada con VITE_ENABLE_PUSH_BETA=true, la pública y una cuenta de prueba autorizada. Suscribir el dispositivo por decisión de su titular. Probar el envío de un aviso genérico con el dispositivo bloqueado y revisar reintentos, baja y expiración.
+5. Tras validar el envío, programar en un entorno de servidor protegido la invocación POST de /functions/v1/push-dispatch con la clave secreta de servicio en la cabecera apikey cargada desde un almacén seguro. Nunca guardar esa cabecera en cron.job, Git, el cliente ni las trazas. Verificar la cola antes de activar el envío periódico.

@@ -6,6 +6,10 @@ on:
         description: 'Habilitar acceso privado experimental'
         type: boolean
         default: false
+      push_beta:
+        description: 'Habilitar Web Push tras validar la entrega de prueba'
+        type: boolean
+        default: false
 permissions:
   contents: read
   pages: write
@@ -29,12 +33,28 @@ jobs:
           REPO_NAME: ${{ github.event.repository.name }}
           OWNER_NAME: ${{ github.repository_owner }}
           VITE_ENABLE_PRIVATE_BETA: ${{ inputs.private_beta && 'true' || 'false' }}
+          VITE_ENABLE_PUSH_BETA: ${{ inputs.push_beta && 'true' || 'false' }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           if [ "$VITE_ENABLE_PRIVATE_BETA" = "true" ] && { [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; }; then
             echo "Faltan la URL o la clave pública de Supabase."
             exit 1
+          fi
+          if [ "$VITE_ENABLE_PUSH_BETA" = "true" ]; then
+            if [ "$VITE_ENABLE_PRIVATE_BETA" != "true" ]; then
+              echo "Web Push requiere el acceso privado."
+              exit 1
+            fi
+            node --input-type=module -e '
+              import { ECDH } from "node:crypto"
+              const key = process.env.VITE_VAPID_PUBLIC_KEY || ""
+              const bytes = Buffer.from(key, "base64url")
+              if (key.length !== 87 || bytes.toString("base64url") !== key || bytes[0] !== 4 ||
+                  !ECDH.convertKey(bytes, "prime256v1").equals(bytes)) {
+                throw new Error("Falta una clave pública VAPID válida")
+              }'
           fi
           if [ "${REPO_NAME,,}" = "${OWNER_NAME,,}.github.io" ]; then
             export VITE_BASE_PATH=/
