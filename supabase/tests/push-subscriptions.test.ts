@@ -10,7 +10,7 @@ beforeAll(async()=>{
  db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated`)
- for(const file of ['202612230001_coupon_core.sql','202612230002_proposals_notifications.sql','202612230003_secret_reward.sql','202612230012_internal_reminders.sql','202612230013_push_subscriptions.sql'])await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'))
+ for(const file of ['202612230001_coupon_core.sql','202612230002_proposals_notifications.sql','202612230003_secret_reward.sql','202612230012_internal_reminders.sql','202612230013_push_subscriptions.sql','202612230020_edge_push.sql'])await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'))
  await db.exec(`insert into auth.users values('${admin}'),('${recipient}'),('${outsider}');insert into public.user_roles(user_id,role) values('${admin}','admin'),('${recipient}','recipient')`)
 },30000)
 afterAll(async()=>{await db?.close()})
@@ -21,6 +21,10 @@ describe('suscripciones push',()=>{
   await expect(register('http://fcm.googleapis.com/fcm/send/a')).rejects.toThrow('invalid subscription')
   await expect(register('https://fcm.googleapis.com.attacker.invalid/a')).rejects.toThrow('invalid subscription')
   await expect(register('https://fcm.googleapis.com@attacker.invalid/a')).rejects.toThrow('invalid subscription')
+  const edge='https://wns2-ln2p.notify.windows.com/w/?token=test'
+  await expect(register(edge.replace('.com/', '.com.evil.invalid/'))).rejects.toThrow('invalid subscription')
+  await register(edge)
+  await db.query('select public.remove_push_subscription($1)',[edge])
   await expect(register(endpoint,'short')).rejects.toThrow('invalid subscription')
  })
  it('permite registro idempotente, aísla cuentas y retira el último dispositivo',async()=>{

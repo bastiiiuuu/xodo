@@ -10,7 +10,7 @@ export function allowedPushEndpoint(value:string):boolean{
   const url=new URL(value),host=url.hostname
   const apple=/^(?:[a-z0-9-]+\.)+push\.apple\.com$/.test(host)
   return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.hash&&url.pathname!=='/'&&
-   (host==='fcm.googleapis.com'||host==='updates.push.services.mozilla.com'||apple)
+   (host==='fcm.googleapis.com'||host==='updates.push.services.mozilla.com'||apple||/^[a-z0-9-]+[.]notify[.]windows[.]com$/.test(host))
  }catch{return false}
 }
 export function classifyPushError(error:unknown):Outcome{
