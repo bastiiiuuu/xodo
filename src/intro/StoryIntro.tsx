@@ -1,3 +1,4 @@
+import {WinterPrint} from './WinterPrint'
 import {useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {ArrowDown,ArrowRight} from 'lucide-react'
 import {gsap} from 'gsap'
@@ -18,13 +19,7 @@ function Frame({photo,index}:{photo?:StoryPhoto;index:number}){
  return <figure className={`story-frame frame-${index%4}`} data-story-frame>
   <div className="story-peg" aria-hidden="true"/><div className={`story-image shade-${index%6}`}>
    {photo&&photo.url!==failed?<img src={photo.url} alt={photo.alt} decoding="async" onError={()=>setFailed(photo.url)}/>:
-    <svg viewBox="0 0 120 120" aria-hidden="true">
-     <circle cx={28+index*17%65} cy={29+index*7%26} r={13+index%4*3} fill="#ffdfbb"/>
-     <path d={`M0 94L${30+index*11%60} 43L120 90V120H0Z`} fill="#aa87b5"/>
-     <path d="M0 94Q39 66 120 92V120H0Z" fill="#f7d8df"/>
-     {[14,30,89,104].map((x,i)=><path key={x} transform={`translate(${x} ${95+i%2*13}) scale(${.45+(index+i)%4*.22})`} d="M0-53L-10-31H-6L-15-13H-10L-18 0H18L10-13H15L6-31H10Z" fill="#392744"/>)}
-     <path d="M43 99V81L59 68L77 81V99Z" fill="#764653"/><path d="M39 82L59 65L81 82" stroke="#fff5e4" strokeWidth="5" fill="none"/><path d="M52 84h6v7h-6zm12 0h6v7h-6z" fill="#ffda83"/>
-    </svg>}
+    <WinterPrint index={index}/>}
   </div><figcaption>{captions[index]}</figcaption>
  </figure>
 }

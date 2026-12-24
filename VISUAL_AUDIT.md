@@ -57,3 +57,7 @@ Pasaron 12 recorridos en Chromium y WebKit con los seis tamaños. Las hojas de m
 ## Intervalos de la introducción en compilación de prueba
 
 Con `npx playwright test -c playwright.device.config.ts --workers=1` y 180 intervalos a 390 × 844, Chromium registró 16,7 ms de mediana y 16,8 ms de P95. WebKit registró 29 y 36 ms respectivamente. No se alcanzó el objetivo de 16,7 ms en este WebKit. Una prueba con capas adicionales dio 28 y 34 ms, una diferencia insuficiente para justificar su consumo de memoria. La versión conserva el CSS anterior. La prueba comprobó que la muestra local no solicitó datos externos ni registró un service worker. Faltan medidas físicas según DEPLOYMENT.md.
+
+## Marcos de invierno
+
+Se sustituyó la cabaña repetida por doce ilustraciones originales. Se revisaron las tres escenas a 360 × 800 en WebKit. [Muestra del segundo grupo](docs/preview/story-winter.jpg). Chromium y WebKit verificaron doce dibujos distintos y al menos un 95 % visible de cada marco en su escena. La prueba privada en Chromium mostró una fotografía autorizada simulada y once ilustraciones. Las medianas de escritorio se mantuvieron en 16,7 ms y 29 ms respectivamente.

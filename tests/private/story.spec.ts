@@ -102,6 +102,8 @@ test('primera visita muestra fotos autorizadas y permite repetir la historia',as
  await page.getByRole('button',{name:'Silenciar música'}).click()
  await expect(page.getByRole('button',{name:'Activar sonido'})).toBeVisible()
  expect(pinCalls).toBe(2)
+ await expect(page.locator('[data-story-frame] .story-image img')).toHaveCount(1)
+ await expect(page.locator('[data-story-frame] .story-image svg')).toHaveCount(11)
  if(audit){
   const photo=page.locator('[data-story-frame]').first()
   for(const point of [0,25,50,75,100,25]){
