@@ -1,14 +1,14 @@
 import {test,expect} from '@playwright/test'
-for(const mode of ['desktop','ios-browser','ios-installed']){
+for(const mode of ['desktop','ios-browser','ios-installed','foreign-scope','foreign-script']){
 test('permiso explícito y registro en '+mode,async({page})=>{
- if(mode!=='desktop'){
+ if(mode.startsWith('ios-')){
   await page.setViewportSize({width:390,height:844})
   await page.addInitScript(installed=>{
    Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS like Mac OS X)'})
    Object.defineProperty(navigator,'standalone',{value:installed})
   },mode==='ios-installed')
  }
- await page.addInitScript(()=>{
+ await page.addInitScript(scenario=>{
   let active=false
   const state={permission:'granted',failRemoval:false,unsubscribed:0}
   Object.defineProperty(window,'__pushFixture',{value:state})
@@ -16,8 +16,8 @@ test('permiso explícito y registro en '+mode,async({page})=>{
   const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/test',toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/test',keys:{p256dh:'a'.repeat(87),auth:'b'.repeat(22)}}),unsubscribe:async()=>{state.unsubscribed++;if(state.failRemoval)throw Error('browser unavailable');active=false;return true}}
   Object.defineProperty(window,'Notification',{value:{requestPermission:async()=>{(window as any).__permissionCalls.count++;return state.permission}},configurable:true})
   Object.defineProperty(window,'PushManager',{value:function(){},configurable:true})
-  Object.defineProperty(navigator,'serviceWorker',{value:{getRegistration:async()=>({pushManager:{getSubscription:async()=>active?subscription:null,subscribe:async()=>{active=true;return subscription}}})},configurable:true})
- })
+  Object.defineProperty(navigator,'serviceWorker',{value:{getRegistration:async()=>({scope:location.origin+(scenario==='foreign-scope'?'/another/':'/'),active:{scriptURL:location.origin+(scenario==='foreign-script'?'/other.js':'/sw.js')},pushManager:{getSubscription:async()=>active?subscription:null,subscribe:async()=>{active=true;return subscription}}})},configurable:true})
+ },mode)
  const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'admin@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-12-01T00:00:00Z'}
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url'),token=`${enc({alg:'none'})}.${enc({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
  let registrations=0,removals=0,rejectRegistration=false
@@ -34,6 +34,13 @@ test('permiso explícito y registro en '+mode,async({page})=>{
  })
  await page.goto('/');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Acceso de pruebas'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ if(mode.startsWith('foreign-')){
+  await expect(page.getByText(/El servicio de avisos de Xodó aún no está listo/)).toBeVisible()
+  await expect(page.getByRole('button',{name:'Registrar este dispositivo'})).toHaveCount(0)
+  expect(await page.evaluate(()=>(window as any).__permissionCalls.count)).toBe(0)
+  expect(registrations).toBe(0)
+  return
+ }
  if(mode==='ios-browser'){
   await expect(page.getByRole('region',{name:'Instalar Xodó para recibir avisos'})).toContainText('Safari')
   await expect(page.getByRole('button',{name:'Registrar este dispositivo'})).toHaveCount(0)

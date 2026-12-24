@@ -53,3 +53,5 @@ Con la beta push habilitada, la vista de Safari móvil explica cómo [añadir Xo
 El primer ensayo físico de la introducción pública en iPhone dio 17,0 ms de mediana y P95 a 428 × 821. Sigue pendiente validar el acceso privado, los avisos reales y la tablet Samsung. La medición de Safari no acredita las pruebas privadas ni la instalación PWA.
 
 El propietario comunicó mediciones de la tablet en ambas orientaciones y aplazó el resto de las pruebas físicas de ese dispositivo hasta después de la entrega. Esta revisión pendiente se conserva como seguimiento posterior al regalo.
+
+El registro de avisos comprueba la ruta de Xodó y el archivo sw.js activo. Pasaron los cinco escenarios simulados en Chromium, incluidos dos con un servicio ajeno. La entrega real sigue pendiente.

@@ -2,12 +2,19 @@ import {useEffect,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {decodeVapidPublicKey} from './vapid'
 const publicKey=import.meta.env.VITE_VAPID_PUBLIC_KEY as string|undefined
+async function registrationForXodo(){
+ const base=new URL(import.meta.env.BASE_URL,window.location.origin)
+ const registration=await navigator.serviceWorker.getRegistration(base.href)
+ if(registration?.scope!==base.href||registration.active?.scriptURL!==new URL('sw.js',base).href)return
+ return registration
+}
 async function unsubscribe(sub:PushSubscription){
  try{return await sub.unsubscribe()}catch{return false}
 }
 const pushBeta=import.meta.env.VITE_ENABLE_PUSH_BETA==='true'&&!!publicKey
 export function PushSettings({client}:{client:SupabaseClient}){
  const [status,setStatus]=useState(''),[active,setActive]=useState(false),[busy,setBusy]=useState(false)
+ const [ready,setReady]=useState(false)
  const [checking,setChecking]=useState(true)
  const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
  const needsInstall=ios&&!window.matchMedia('(display-mode: standalone)').matches&&!(navigator as Navigator & {standalone?:boolean}).standalone
@@ -15,11 +22,11 @@ export function PushSettings({client}:{client:SupabaseClient}){
  useEffect(()=>{
   if(!pushBeta||!supported)return
   let live=true
-  const check=async()=>{try{const reg=await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);const sub=await reg?.pushManager.getSubscription();if(!sub)return;const result=await client.rpc('owns_push_subscription',{p_endpoint:sub.endpoint});if(result.error)throw result.error;if(live)setActive(result.data===true)}catch{if(live)setStatus('No se pudo comprobar este dispositivo.')}finally{if(live)setChecking(false)}}
+  const check=async()=>{try{const reg=await registrationForXodo();if(!live||!reg)return;setReady(true);const sub=await reg.pushManager.getSubscription();if(!sub)return;const result=await client.rpc('owns_push_subscription',{p_endpoint:sub.endpoint});if(result.error)throw result.error;if(live)setActive(result.data===true)}catch{if(live)setStatus('No se pudo comprobar este dispositivo.')}finally{if(live)setChecking(false)}}
   void check();return()=>{live=false}
  },[client,supported])
  async function enable(){
-  if(!publicKey||!supported||busy||checking)return
+  if(!publicKey||!supported||busy||checking||!ready)return
   let created:PushSubscription|undefined
   setBusy(true);setStatus('')
   try{
@@ -27,7 +34,7 @@ export function PushSettings({client}:{client:SupabaseClient}){
    // Ask only after an explicit tap; iOS also requires an installed Home Screen app.
    const permission=await Notification.requestPermission()
    if(permission!=='granted'){setStatus('No se concedió permiso en este dispositivo.');return}
-   const registration=await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL)
+   const registration=await registrationForXodo()
    if(!registration){setStatus('Abre la aplicación instalada y vuelve a intentarlo.');return}
    let sub=await registration.pushManager.getSubscription()
    if(!sub){
@@ -49,7 +56,7 @@ export function PushSettings({client}:{client:SupabaseClient}){
  async function disable(){
   setBusy(true);setStatus('')
   try{
-   const reg=await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL),sub=await reg?.pushManager.getSubscription()
+   const reg=await registrationForXodo(),sub=await reg?.pushManager.getSubscription()
    if(!sub){setActive(false);setStatus('Este dispositivo no tiene una suscripción activa.');return}
    const result=await client.rpc('remove_push_subscription',{p_endpoint:sub.endpoint});if(result.error)throw result.error
    setActive(false);const removed=await unsubscribe(sub);setStatus(removed?'Dispositivo retirado.':'Retirado del servidor. Revisa los permisos del navegador.')
@@ -67,5 +74,6 @@ export function PushSettings({client}:{client:SupabaseClient}){
   <p>Los avisos son opcionales. Puedes seguir consultándolos dentro de Xodó.</p>
  </section>
  if(!supported)return <p>Este navegador no admite las funciones necesarias para notificaciones push.</p>
+ if(!checking&&!ready)return <p role="status">El servicio de avisos de Xodó aún no está listo. Vuelve a abrir la aplicación para reintentar.</p>
  return <div className="push-settings"><p>Push experimental. En iPhone requiere un sistema compatible y la aplicación añadida a la pantalla de inicio. El envío aún no está activado.</p><button disabled={busy||checking} onClick={()=>void(active?disable():enable())}>{checking?'Comprobando dispositivo…':active?'Retirar este dispositivo':'Registrar este dispositivo'}</button><p role="status">{status}</p></div>
 }
