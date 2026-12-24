@@ -34,8 +34,6 @@ section .coupon-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,272p
 .foil[data-phase=completed]{--seal:#abf7dc}
 .foil[data-phase] .seal,.foil[data-phase] .reverse b{color:var(--seal)}
 .foil[data-phase=completed] .seal>span{outline:1px solid currentColor;outline-offset:5px;border-radius:3px;margin-left:6px}
-.cameo {display:grid;place-items:center;flex:1;width:100%;filter:drop-shadow(0 9px 10px #10062066)}
-.cameo>span {width:min(100%,204px);aspect-ratio:1;background-repeat:no-repeat;mask-image:radial-gradient(ellipse,#000 62%,#000d 74%,transparent 88%),linear-gradient(90deg,transparent,#000 5% 95%,transparent),linear-gradient(transparent,#000 5% 95%,transparent);mask-composite:intersect}
 .plate.reverse {transform:rotateY(180deg);font-size:14px;line-height:1.45}
 .reverse .serial {min-height:44px;background:none;border:0;padding:0}
 .foil :focus-visible {outline:3px solid #ebcb96;outline-offset:3px}
@@ -69,6 +67,5 @@ section .coupon-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,272p
 .foil[data-category="Cariño"]{--ink:#725097;--glint:#b0bbff;--depth:#281643}
 .foil[data-category="Detalles"]{--ink:#9c5552;--glint:#ffb599;--depth:#381b26}
 .foil .plate{background-image:radial-gradient(ellipse at var(--lx,28%) var(--ly,18%),#fff3,transparent 42%),linear-gradient(155deg,var(--ink),var(--depth) 65%,#140d20),conic-gradient(from 30deg at var(--lx,28%) var(--ly,18%),#ebcb96,var(--glint),#fff,var(--glint),#735592,#ebcb96)}
-.foil .cameo{background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--glint) 33%,transparent),transparent)}
 .foil .seal[data-done=true]>span{border-radius:30px;color:#ffe2a7;background:#ffdd9d12;outline:1px solid #ffdfa488;outline-offset:3px;padding:3px 9px}
 .foil .seal[data-done=true]>span::after{content:"✦"}

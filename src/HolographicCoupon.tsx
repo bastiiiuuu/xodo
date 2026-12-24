@@ -1,5 +1,6 @@
 import {ArtworkImage} from './private/Artwork'
-import {CouponArt} from './art/CouponArt'
+import {CouponArt,GlobeViewer} from './art/CouponArt'
+import {ZoomIn} from 'lucide-react'
 import {useLayoutEffect, useRef, useState, type PointerEvent} from 'react'
 import {BadgeCheck,CalendarCheck,CalendarClock,Clock,LockKeyhole,RotateCw,Sparkles} from 'lucide-react'
 import {notice} from './coupons'
@@ -40,6 +41,8 @@ function reset(event:PointerEvent<HTMLElement>) {
 
 export function HolographicCoupon({coupon:c,image,hours,status,phase,unlimited,completed,preview,choose,memories}:Props) {
   const [back,setBack] = useState(false)
+  const [expanded,setExpanded] = useState(false)
+  const zoomButton = useRef<HTMLButtonElement>(null)
   const frontButton = useRef<HTMLButtonElement>(null)
   const returnButton = useRef<HTMLButtonElement>(null)
   const changing = useRef(false)
@@ -81,7 +84,7 @@ export function HolographicCoupon({coupon:c,image,hours,status,phase,unlimited,c
   },[back])
   const StatusIcon = phase && statusIcons[phase]
   const serial = 'Nº '+String(c.id).padStart(3,'0')
-  return <article className="foil" data-category={c.category} data-phase={phase} data-back={back}
+  return <><article className="foil" data-category={c.category} data-phase={phase} data-back={back}
     onPointerDown={reflect} onPointerMove={reflect} onPointerLeave={reset} onPointerCancel={reset}
     onPointerUp={e=>{if(e.pointerType!=='mouse')reset(e)}}
     onKeyDown={e=>{if(back && e.key==='Escape')turn(false)}}>
@@ -103,5 +106,11 @@ export function HolographicCoupon({coupon:c,image,hours,status,phase,unlimited,c
         {choose&&<button className="primary" onClick={()=>{turn(false);choose()}}>Elegir fecha</button>}
       </section>
     </div></div>
+    {!back&&!image&&<button ref={zoomButton} type="button" className="globe-zoom" aria-label={'Ampliar esfera '+String(c.id).padStart(3,'0')}
+      onClick={()=>setExpanded(true)}><ZoomIn size={18}/></button>}
   </article>
+  {expanded&&<GlobeViewer id={c.id} name={c.name} onClose={()=>{
+    setExpanded(false)
+    zoomButton.current?.focus({preventScroll:true})
+  }}/>}</>
 }
