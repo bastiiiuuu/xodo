@@ -71,25 +71,34 @@ export function MediaManager({client,role,userId,coupons,galleryFilter,setGaller
   if(section==='coupon'&&!coupons.some(item=>String(item.id)===coupon)){setStatus('Elige el cupón que quieres ilustrar.');return}
   if(section==='album'&&!coupon){setStatus('Selecciona una experiencia completada.');return}
   setBusy(true);setStatus('Preparando imágenes…')
-  let successes=0;const errors:string[]=[]
-  for(const file of files){
+  let successes=0,duplicates=0
+  const errors=new Set<string>()
+  const reserved=new Set<string>()
+  for(const [index,file] of files.entries()){
    if(!mounted.current)return
    try{
+    if(files.length>1)setStatus('Procesando imagen '+(index+1)+' de '+files.length+'…')
     const blob=await prepareImage(file);const hash=await hashBlob(blob)
     if(!mounted.current)return
+    if(reserved.has(hash)){duplicates++;continue}
     const reservation=await client.rpc('reserve_media',{p_section:section,p_coupon_id:section==='album'||section==='coupon'?Number(coupon):null,p_mime:'image/jpeg',p_size:blob.size,p_hash:hash,p_caption:''})
-    if(reservation.error||!reservation.data)throw new Error('No se pudo reservar; puede ser una imagen duplicada.')
+    if(reservation.error?.code==='23505'){reserved.add(hash);duplicates++;continue}
+    if(reservation.error||!reservation.data)throw new ImagePreparationError('No se pudo reservar una imagen. Comprueba el destino y vuelve a intentarlo.')
+    reserved.add(hash)
     const asset=reservation.data as Asset
     if(!mounted.current)return
     const result=await client.storage.from('xodo-private').upload(asset.object_path,blob,{contentType:'image/jpeg',upsert:false,cacheControl:'60'})
-    if(result.error)throw new Error('No se pudo subir. La reserva pendiente no es visible a la destinataria.')
+    if(result.error)throw new ImagePreparationError('No se pudo subir una imagen. Revisa las cargas pendientes.')
     if(!mounted.current)return
     const published=await client.rpc('publish_media',{p_asset_id:asset.id})
-    if(published.error)throw new Error('La imagen quedó pendiente; aún no está publicada.')
+    if(published.error)throw new ImagePreparationError('La imagen quedó pendiente; aún no está publicada.')
     successes++
-  }catch(error){errors.push(error instanceof ImagePreparationError?error.message:'No se pudo procesar o publicar una imagen. Revisa las cargas pendientes.')}
+  }catch(error){errors.add(error instanceof ImagePreparationError?error.message:'No se pudo procesar o publicar una imagen. Revisa las cargas pendientes.')}
   }
-  setStatus(`${successes} imagen(es) publicada(s).${errors.length?' '+errors.join(' '):''}`);setBusy(false);await refresh()
+  const summary=[successes===1?'1 imagen publicada.':successes+' imágenes publicadas.']
+  if(duplicates)summary.push(duplicates===1?'Se omitió una imagen repetida.':'Se omitieron '+duplicates+' imágenes repetidas.')
+  if(errors.size)summary.push(...errors)
+  setStatus(summary.join(' '));setBusy(false);await refresh()
  }
  async function remove(asset:Asset){
   if(!window.confirm(asset.state==='pending'?'¿Descartar esta carga pendiente?':'¿Eliminar esta fotografía? Esta acción no se puede deshacer.'))return

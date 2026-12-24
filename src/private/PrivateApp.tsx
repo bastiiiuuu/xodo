@@ -1,3 +1,4 @@
+import {AppointmentRow} from './AppointmentRow'
 import type {Artwork} from './selectArtwork'
 import {RecipientNav} from './RecipientNav'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
@@ -44,7 +45,6 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  const [states,setStates]=useState<CouponState[]>([])
  const [selected,setSelected]=useState('')
  const [localDate,setLocalDate]=useState('')
- const [dates,setDates]=useState<Record<string,string>>({})
  const [idempotencyKey,setIdempotencyKey]=useState(()=>crypto.randomUUID())
  const [secret,setSecret]=useState('')
  const [message,setMessage]=useState('')
@@ -136,11 +136,6 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
   try{date=santiagoToInstant(localDate)}catch{setError('Elige una fecha y hora válidas en Santiago.');return}
   if(await perform('request_coupon',{p_coupon_id:Number(selected),p_scheduled_for:date,p_idempotency_key:idempotencyKey},'Solicitud enviada.')){setIdempotencyKey(crypto.randomUUID());setLocalDate('')}
  }
- async function action(id:string,kind:string){
-  let date:string|null=null
-  if(kind==='propose'){try{date=santiagoToInstant(dates[id]||'')}catch{setError('Elige una fecha y hora válidas en Santiago.');return}}
-  await perform('update_coupon_request',{p_request_id:id,p_action:kind,p_scheduled_for:date},'Cambio guardado.')
- }
  async function saveSecret(event:FormEvent){event.preventDefault();if(await perform('set_secret_reward',{p_content:secret},'Contenido guardado de forma privada.'))setSecret('')}
  if(!client)return <main className="private"><p>Acceso privado no configurado.</p><button onClick={onClose}>Volver</button></main>
  if(user&&role==='recipient'&&!pinOk)return <PinGate key={user.id} client={client} onUnlock={()=>setPinUnlockedFor(user.id)} onExit={()=>void signOut()}/>
@@ -165,9 +160,14 @@ export function PrivateApp({onClose,invitationToken,onInvitationConsumed}:{onClo
  {role==='recipient'&&<section className="private-panel"><h2>Nuestra historia</h2><p>Vuelve a recorrer nuestros recuerdos cuando quieras.</p><button disabled={story.state.owner!==user.id||story.state.phase==='checking'||story.state.phase==='opening'} onClick={()=>void story.open()}>Ver nuestra historia</button>{story.state.owner===user.id&&story.state.error&&<p role="alert">{story.state.error}</p>}</section>}
  {role==='recipient'&&<form id="solicitar" className="private-panel" onSubmit={e=>void submitRequest(e)}><h2>Solicitar un momento</h2><label>Experiencia<select value={selected} onChange={e=>{setSelected(e.target.value);setIdempotencyKey(crypto.randomUUID())}}><option value="">Selecciona una experiencia</option>{coupons.map(c=><option key={c.id} value={c.id} disabled={states.find(s=>s.coupon_id===c.id)?.state!=='available'}>{String(c.id).padStart(3,'0')} · {c.name}</option>)}</select></label><label>Fecha y hora en Santiago<input id="fecha-solicitud" type="datetime-local" required value={localDate} onChange={e=>{setLocalDate(e.target.value);setIdempotencyKey(crypto.randomUUID())}}/></label><p>La disponibilidad y anticipación se validan en el servidor.</p><button className="primary" disabled={busy||states.find(s=>s.coupon_id===Number(selected))?.state!=='available'}>Enviar solicitud</button></form>}
  <AppointmentCalendar requests={requests} coupons={coupons}/>
- <section id="citas" className="private-panel"><h2>Solicitudes y citas</h2>{requests.length===0&&<p>No hay solicitudes todavía.</p>}{requests.map(r=>{const proposedByMe=r.proposed_by===user.id;const open=['requested','confirmed','rescheduled'].includes(r.status);return <article className="request-row" key={r.id}><h3>{coupons.find(c=>c.id===r.coupon_id)?.name??`Momento ${r.coupon_id}`}</h3><p>{labels[r.status]??r.status} · {formatSantiago(r.scheduled_for)} (Santiago)</p>{r.proposed_for&&<p>Propuesta {proposedByMe?'enviada':'recibida'}: {formatSantiago(r.proposed_for)} (Santiago)</p>}
- {open&&<div className="action-list">{role==='admin'&&r.status==='requested'&&!r.proposed_for&&<button onClick={()=>void action(r.id,'confirm')}>Confirmar</button>}{role==='admin'&&r.status==='confirmed'&&<button onClick={()=>void action(r.id,'complete')}>Marcar completada</button>}{r.proposed_for&&!proposedByMe&&<><button onClick={()=>void action(r.id,'accept')}>Aceptar propuesta</button><button onClick={()=>void action(r.id,'decline')}>Rechazar propuesta</button></>}<button onClick={()=>void action(r.id,'cancel')}>Cancelar solicitud</button></div>}
- {open&&(!r.proposed_for||proposedByMe)&&<div className="proposal"><label>Proponer otra fecha en Santiago<input type="datetime-local" value={dates[r.id]||''} onChange={e=>setDates({...dates,[r.id]:e.target.value})}/></label><button onClick={()=>void action(r.id,'propose')}>Proponer fecha</button></div>}</article>})}</section>
+ <section id="citas" className="private-panel">
+  <h2>Solicitudes y citas</h2>
+  {requests.length===0&&<p>No hay solicitudes todavía.</p>}
+  {requests.map(r=><AppointmentRow key={r.id} request={r} userId={user.id} admin={role==='admin'} busy={busy}
+   name={coupons.find(c=>c.id===r.coupon_id)?.name??'Momento '+r.coupon_id}
+   statusLabel={labels[r.status]??r.status}
+   onAction={(id,kind,date)=>perform('update_coupon_request',{p_request_id:id,p_action:kind,p_scheduled_for:date},'Cambio guardado.')}/>)}
+ </section>
  <section id="avisos" className="private-panel"><h2>Notificaciones</h2>{notifications.length===0&&<p>Aún no hay novedades.</p>}{notifications.map(n=><div className="notice-row" key={n.id}><span>{labels[n.kind]??n.kind} · {formatSantiago(n.created_at)} {n.read_at?'':'· Nueva'}</span>{!n.read_at&&<button onClick={()=>void perform('mark_notification_read',{p_notification_id:n.id},'Notificación leída.')}>Marcar leída</button>}</div>)}<ReminderSettings client={client}/><PushSettings client={client}/></section>
  <MediaManager key={user.id} onArtwork={setArtwork} galleryFilter={galleryFilter} setGalleryFilter={setGalleryFilter} client={client} role={role} userId={user.id} coupons={coupons}/>
  {role==='recipient'&&<div id="ajustes">

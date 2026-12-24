@@ -274,3 +274,7 @@ Silencio guardado: el elemento de audio aplica la preferencia al montarse inclus
 - Cada experiencia puede tener una fotografía publicada marcada como portada. La migración 019 limita a una por experiencia y valida roles; se aplicó y probó transaccionalmente en Supabase. La selección y su indicador se probaron con Storage simulado en Chromium y WebKit. Falta usar esa portada en una vista visual de resumen por experiencia.
 - Las portadas seleccionadas aparecen en un resumen horizontal del álbum; al pulsarlas se filtran los recuerdos de esa experiencia. Probado en Chromium y WebKit con respuestas simuladas; aún faltan pruebas en dispositivos físicos.
 - Una imagen publicada en la sección Inicio aparece en la pantalla principal de la destinataria mediante URL firmada. Se evita elegir una imagen con el mismo hash que otra de la introducción; la prueba WebKit usó datos simulados y comprobó ese caso. Falta validar con fotografías reales y dispositivos físicos.
+
+## Verificación de citas y carga múltiple
+
+Las diez pruebas privadas de Playwright pasaron en Chromium y WebKit con API simulada. La prueba de administración comprueba la confirmación, propuesta, aceptación, rechazo, cancelación y cierre de citas pasadas. Tras añadir progreso y detección de duplicados se repitieron las dos pruebas multimedia en cada motor. Cubren selección múltiple, misma imagen con otro nombre, conflicto de unicidad del servidor, JPEG ilegible, eliminación de metadatos y recuperación de una carga pendiente. La cámara, HEIC y la selección en dispositivos reales siguen pendientes.
