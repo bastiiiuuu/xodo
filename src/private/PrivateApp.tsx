@@ -23,6 +23,7 @@ import { PasswordSettings } from './PasswordSettings'
 import { Avatar } from './Avatar'
 import { avatarDefaults } from './avatarDefaults'
 import './private.css'
+import './Polish.css'
 const StoryIntro=lazy(()=>import('../intro/StoryIntro').then(module=>({default:module.StoryIntro})))
 
 type Role = 'admin' | 'recipient'
@@ -89,6 +90,7 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
  const [musicVersion,setMusicVersion]=useState(0)
  const [albumRefresh,setAlbumRefresh]=useState(0)
  const [galleryFilter,setGalleryFilter]=useState('all')
+ const [previewFor,setPreviewFor]=useState<string|null>(null)
  const [artwork,setArtwork]=useState<Artwork>({coupons:{}})
  const [portrait,setPortrait]=useState(false)
  const [avatar,setAvatar]=useState(avatarDefaults)
@@ -227,7 +229,7 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
  if(!client)return <main className="private"><p>Acceso privado no configurado.</p><button onClick={onClose}>Volver</button></main>
  if(user&&role==='recipient'&&!pinOk)return <PinGate key={user.id} client={client} onUnlock={()=>setPinUnlockedFor(user.id)} onExit={()=>void signOut()}/>
  const musicPlayer=user&&role&&pinOk?<MusicPlayer key={user.id} client={client} enabled version={musicVersion}/>:null
- if(user&&role==='recipient'&&story.state.owner===user.id&&story.state.phase==='open')return <><Suspense fallback={<main className="intro-opening"><p role="status">Preparando nuestra historia…</p></main>}><StoryIntro photos={story.state.photos} onFinish={()=>void story.finish()}/></Suspense>{musicPlayer}</>
+ if(user&&(role==='recipient'||role==='admin')&&story.state.owner===user.id&&story.state.phase==='open')return <><Suspense fallback={<main className="intro-opening"><p role="status">Preparando nuestra historia…</p></main>}><StoryIntro photos={story.state.photos} onFinish={()=>void story.finish()}/></Suspense>{musicPlayer}</>
  return <><main className="private"><header className="private-header"><span className="wordmark">xodó<span>✦</span></span><button className="secondary" onClick={()=>void signOut()}>Salir</button></header>
  {role==='recipient'&&<RecipientNav unread={notifications.filter(n=>!n.read_at).length}/>}
  <div className="private-inner">
@@ -239,6 +241,20 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
  {user&&!role&&!busy&&<button className="secondary" onClick={()=>void signOut()}>Cerrar sesión</button>}
  {user&&!role&&!busy&&invitationToken&&<InvitationClaim key={user.id} client={client} token={invitationToken} onAccepted={()=>{setError('');setRole('recipient');onInvitationConsumed()}}/>}
  {user&&role&&<><div className="private-toolbar"><span>{role==='admin'?'Administrador':'Destinataria'}</span><button className="secondary" onClick={()=>void load()}>Actualizar</button></div>
+ {role==='admin'&&<section className="private-panel">
+ <h2>Vista previa de Damari</h2>
+ <p>La historia carga las fotos de Introducción cada vez que la abres. Puedes verla sin usar la invitación.</p>
+ <div style={{display:'flex',flexWrap:'wrap',gap:12,marginTop:16}}>
+ <button className="primary" disabled={story.state.owner!==user.id||story.state.phase!=='ready'} onClick={()=>void story.open()}>{story.state.phase==='opening'?'Preparando…':'Ver la introducción'}</button>
+ <button className="secondary" aria-expanded={previewFor===user.id} onClick={()=>setPreviewFor(previewFor===user.id?null:user.id)}>{previewFor===user.id?'Ocultar vista previa':'Ver inicio y cupones'}</button>
+ </div>
+ {story.state.error&&<p role="alert">{story.state.error}</p>}
+ </section>}
+ {role==='admin'&&previewFor===user.id&&<>
+ <RecipientOverview preview client={client} count={progress??0} coupons={coupons} requests={requests} avatar={avatar} portrait={artwork.avatar}/>
+ <RecipientCatalog artwork={artwork.coupons} coupons={coupons} states={[]} onChoose={()=>{}} onMemories={showAlbum} preview/>
+ <button className="secondary" onClick={()=>{setPreviewFor(null);window.scrollTo({top:0})}}>Volver al panel</button>
+ </>}
  {role==='recipient'&&<RecipientOverview client={client} count={progress} coupons={coupons} requests={requests} avatar={avatar} portrait={portrait?artwork.avatar:undefined}/>}
  {role==='recipient'&&<RecipientCatalog artwork={artwork.coupons} onMemories={showAlbum} coupons={coupons} states={states} onChoose={coupon=>{if(selected!==String(coupon.id))setIdempotencyKey(crypto.randomUUID());setSelected(String(coupon.id));window.setTimeout(()=>{document.getElementById('solicitar')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});document.getElementById('fecha-solicitud')?.focus({preventScroll:true})},0)}}/>}
  {role==='recipient'&&<section className="private-panel"><h2>Nuestra historia</h2><p>Vuelve a recorrer nuestros recuerdos cuando quieras.</p><button disabled={story.state.owner!==user.id||story.state.phase==='checking'||story.state.phase==='opening'} onClick={()=>void story.open()}>Ver nuestra historia</button>{story.state.owner===user.id&&story.state.error&&<p role="alert">{story.state.error}</p>}</section>}

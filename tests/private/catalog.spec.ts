@@ -6,11 +6,12 @@ test('administrador edita el catálogo con una revisión comprobada',async({page
  const token=`${encoded({alg:'none',typ:'JWT'})}.${encoded({sub:user.id,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
  let coupon={id:1,name:'Nombre original',experience:'Una salida',category:'Salidas',notice_hours:48,revision:1,unlimited:false}
  let received:Record<string,unknown>|null=null
- let reads=0,writes=0
+ let reads=0,writes=0,seen=0
  let reward='Texto sintético'
  let failed=true,retried=false
  await page.route('https://xodo-test.invalid/**',async route=>{
   const request=route.request(),url=new URL(request.url()),path=url.pathname
+  if(path.endsWith('/mark_intro_seen'))seen++
   const json=(body:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)})
   if(path==='/rest/v1/rpc/issue_recipient_invitation')return json('b'.repeat(64))
   if(path==='/rest/v1/rpc/read_secret_reward'){reads++;return json(reward)}
@@ -35,6 +36,14 @@ test('administrador edita el catálogo con una revisión comprobada',async({page
  await page.goto('./');await page.getByRole('button',{name:'Abrir mi sorpresa'}).click();await page.getByRole('button',{name:'Entrar a Xodó'}).click()
  await page.getByLabel('Correo electrónico').fill(user.email);await page.getByLabel('Contraseña').fill('test-password');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  await expect(page.getByRole('heading',{name:'Editar experiencias'})).toBeVisible()
+ await page.getByRole('button',{name:'Ver la introducción'}).click()
+ await page.getByRole('button',{name:'Saltar introducción'}).click()
+ await page.getByRole('button',{name:'Ver inicio y cupones'}).click()
+ await expect(page.locator('#inicio')).toBeVisible()
+ await expect(page.locator('#coleccion .foil')).toHaveCount(1)
+ await expect(page.locator('#coleccion').getByText('Elegir fecha')).toHaveCount(0)
+ await page.getByRole('button',{name:'Ocultar vista previa'}).click()
+ expect(seen).toBe(0)
  await page.getByRole('combobox',{name:'Experiencia',exact:true}).selectOption('1')
  await page.getByLabel('Nombre',{exact:true}).fill('Nueva experiencia')
  await page.getByRole('button',{name:'Guardar experiencia'}).click()

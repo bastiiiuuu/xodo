@@ -90,3 +90,7 @@ La captura aportada por el propietario muestra el aviso de Microsoft Edge en la 
 
 ## Entrada de entrega
 Se inspeccionaron la portada, el diálogo y el inicio de sesión en WebKit a 428 × 821. La portada y el diálogo tienen una sola acción principal sin acceso a la demostración. Tras detectar que el texto de ayuda quedaba junto al botón de acceso, se amplió el botón y se separó y centró la ayuda. La comprobación de avisos en iPhone se basa en la confirmación del propietario, no en WebKit.
+
+## Revisión de Nochebuena
+
+La apertura espera la confirmación del servidor y respeta el movimiento reducido. El panel permite previsualizar la historia y los cupones sin canjearlos. En móvil, la nota musical despliega los controles desde la barra inferior. El álbum conserva las fotos y agrupa la carga bajo «Añadir fotografías». Se comprobaron los flujos con datos simulados en Chromium y WebKit, con revisión visual a 360, 428, 880 y 1408 píxeles de ancho.

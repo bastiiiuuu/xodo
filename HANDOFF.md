@@ -63,3 +63,7 @@ Chromium recibió un mensaje sintético mediante CDP en el sw.js del build bajo 
 ## Prueba física de avisos y baja
 
 Microsoft Edge en Windows mostró el aviso genérico de Xodó después de registrar el navegador local. El usuario confirmó la baja. La base quedó sin suscripciones ni trabajos. La suscripción es específica del navegador y origen. En la página publicada volver a registrarse desde Notificaciones. En iPhone entrar desde el icono de pantalla de inicio. Se confirmó después la recepción en iPhone desde el sitio publicado.
+
+## Revisión de Nochebuena
+
+La apertura espera la confirmación del servidor y respeta el movimiento reducido. El panel permite previsualizar la historia y los cupones sin canjearlos. En móvil, la nota musical despliega los controles desde la barra inferior. El álbum conserva las fotos y agrupa la carga bajo «Añadir fotografías». Se comprobaron los flujos con datos simulados en Chromium y WebKit, con revisión visual a 360, 428, 880 y 1408 píxeles de ancho.

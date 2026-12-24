@@ -4,3 +4,18 @@
 .noche-time small{font-size:10px;letter-spacing:1px;color:#f5ddeb}
 .noche-note{font-size:12px;color:#e9cfe6;margin:0}
 .noche .welcome-body{gap:clamp(8px,1.5svh,20px)}
+
+.snow-dust{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.snow-dust i{position:absolute;color:#ffdeaf;font:12px Georgia;opacity:.5;text-shadow:0 0 8px #ffc4db}
+.snow-dust i:nth-child(odd){font-size:6px;color:#fff}
+.noche[data-opening=true] .hero-copy{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .snow-dust i{animation:drifting 8s ease-in-out alternate infinite}
+ .noche .crystal-gift::before{animation:warm-glow 3s ease-in-out alternate infinite}
+ .noche[data-opening=true] .crystal-gift img{animation:unwrap 1.05s both}
+ .noche[data-opening=true] .crystal-gift::before{animation:holiday-light 1.05s both}
+ @keyframes drifting{from{opacity:.2;translate:-6px -15px}to{opacity:.85;translate:7px 22px}}
+ @keyframes warm-glow{from{opacity:.55}to{opacity:1}}
+ @keyframes unwrap{35%{transform:scale(.9) rotate(-4deg)}100%{transform:scale(1.5);opacity:0}}
+ @keyframes holiday-light{to{scale:4;opacity:.15}}
+}
