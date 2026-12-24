@@ -6,10 +6,18 @@ test('administrador edita el catálogo con una revisión comprobada',async({page
  const token=`${encoded({alg:'none',typ:'JWT'})}.${encoded({sub:user.id,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600})}.signature`
  let coupon={id:1,name:'Nombre original',experience:'Una salida',category:'Salidas',notice_hours:48,revision:1,unlimited:false}
  let received:Record<string,unknown>|null=null
+ let reads=0,writes=0
+ let reward='Texto sintético'
  let failed=true,retried=false
  await page.route('https://xodo-test.invalid/**',async route=>{
   const request=route.request(),url=new URL(request.url()),path=url.pathname
   const json=(body:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)})
+  if(path==='/rest/v1/rpc/read_secret_reward'){reads++;return json(reward)}
+  if(path==='/rest/v1/rpc/set_secret_reward'){
+   if(++writes===1)return json({message:'unavailable'},503)
+   reward=request.postDataJSON().p_content
+   return route.fulfill({status:204})
+  }
   if(path==='/auth/v1/token')return json({access_token:token,token_type:'bearer',expires_in:3600,refresh_token:'fake-refresh-token',user})
   if(path==='/auth/v1/user')return json(user)
   if(path==='/rest/v1/user_roles')return json([{role:'admin'}])
@@ -34,4 +42,23 @@ test('administrador edita el catálogo con una revisión comprobada',async({page
  await expect(page.getByLabel('Nombre',{exact:true})).toHaveValue('Nueva experiencia')
  await page.getByRole('button',{name:'Reintentar envío'}).click()
  await expect(page.getByText('Envío reprogramado. Requiere un emisor activo.')).toBeVisible();expect(retried).toBe(true)
+ expect(reads).toBe(0)
+ const open=page.getByRole('button',{name:'Abrir editor privado'})
+ const field=page.getByLabel('Contenido final privado')
+ await open.click()
+ await expect(field).toHaveValue(reward)
+ await field.fill('Revisión privada')
+ const save=page.getByRole('button',{name:'Guardar contenido'})
+ await save.click()
+ await expect(page.getByText(/El texto sigue disponible/)).toBeVisible()
+ await expect(field).toHaveValue('Revisión privada')
+ await save.click()
+ await expect(field).toHaveCount(0)
+ await open.click()
+ await expect(field).toHaveValue('Revisión privada')
+ await field.fill('Cambio descartado')
+ await page.getByRole('button',{name:'Cerrar sin guardar'}).click()
+ await expect(field).toHaveCount(0)
+ expect(reward).toBe('Revisión privada')
+ expect(writes).toBe(2)
 })

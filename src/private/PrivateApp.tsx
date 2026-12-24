@@ -1,3 +1,4 @@
+import {SecretEditor} from './SecretEditor'
 import {AppointmentRow} from './AppointmentRow'
 import type {Artwork} from './selectArtwork'
 import {RecipientNav} from './RecipientNav'
@@ -83,7 +84,7 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
  const [selected,setSelected]=useState('')
  const [localDate,setLocalDate]=useState('')
  const [idempotencyKey,setIdempotencyKey]=useState(()=>crypto.randomUUID())
- const [secret,setSecret]=useState('')
+
  const [message,setMessage]=useState('')
  const [musicVersion,setMusicVersion]=useState(0)
  const [albumRefresh,setAlbumRefresh]=useState(0)
@@ -222,7 +223,7 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
   try{date=santiagoToInstant(localDate)}catch{setError('Elige una fecha y hora válidas en Santiago.');return}
   if(await perform('request_coupon',{p_coupon_id:Number(selected),p_scheduled_for:date,p_idempotency_key:idempotencyKey},'Solicitud enviada.')){setIdempotencyKey(crypto.randomUUID());setLocalDate('')}
  }
- async function saveSecret(event:FormEvent){event.preventDefault();if(await perform('set_secret_reward',{p_content:secret},'Contenido guardado de forma privada.'))setSecret('')}
+
  if(!client)return <main className="private"><p>Acceso privado no configurado.</p><button onClick={onClose}>Volver</button></main>
  if(user&&role==='recipient'&&!pinOk)return <PinGate key={user.id} client={client} onUnlock={()=>setPinUnlockedFor(user.id)} onExit={()=>void signOut()}/>
  const musicPlayer=user&&role&&pinOk?<MusicPlayer key={user.id} client={client} enabled version={musicVersion}/>:null
@@ -262,6 +263,6 @@ function PrivateSession({onClose,invitationToken,onInvitationConsumed,signOut}:P
  {role==='admin'&&<MusicAdmin client={client} onChanged={()=>setMusicVersion(value=>value+1)}/>}
  {role==='admin'&&<PinSetup client={client}/>}
  {role==='admin'&&<InvitationAdmin client={client}/>}
- {role==='admin'&&<form className="private-panel" onSubmit={e=>void saveSecret(e)}><h2>Momento secreto</h2><label>Contenido final privado<textarea maxLength={12000} required value={secret} onChange={e=>setSecret(e.target.value)} /></label><button className="primary">Guardar contenido</button></form>}</>}
+ {role==='admin'&&<SecretEditor key={'reward-'+user.id} client={client}/>}</>}
  </div></main>{musicPlayer}</>
 }
